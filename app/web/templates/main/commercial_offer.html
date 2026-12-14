@@ -990,9 +990,111 @@
             object-fit: cover;
             border-radius: 0.3rem;
         }
+
+        /* ==========================================================
+           Компоновки листов. Разметка одна, различаются только сетки,
+           поэтому вариант добавляется блоком правил, а не копией шаблона.
+           ========================================================== */
+
+        /* СПЛИТ: обложка делится пополам — цветная панель с текстом слева,
+           фотография справа во всю высоту. Так устроены КП, где здание
+           показывают рядом с названием, а не под ним. */
+        .layout-split .cover {
+            display: grid;
+            grid-template-columns: 82mm 1fr;
+        }
+        .layout-split .cover img:not(.cover-logo) {
+            grid-column: 2;
+            grid-row: 1;
+            height: 100%;
+        }
+        .layout-split .cover-shade { display: none; }
+        .layout-split .cover-caption {
+            position: static;
+            grid-column: 1;
+            grid-row: 1;
+            /* Панель тянется на всю высоту листа: иначе цветная плашка
+               обрывается по высоте текста и под ней зияет фон. */
+            height: 100%;
+            align-self: stretch;
+            background-color: var(--ink-soft);
+            padding: 16mm 10mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        /* Подпись лежит на листе, а не на фотографии, поэтому цвета берутся
+           из палитры: белым по светлой панели ничего не видно. */
+        .layout-split .cover-caption h2 {
+            font-size: 26pt;
+            color: var(--paper);
+            text-shadow: none;
+        }
+        .layout-split .cover-kicker { color: var(--paper-dim) !important; }
+        .layout-split .cover-caption > p { color: var(--gold-soft) !important; }
+        .layout-split .cover-lead {
+            max-width: none;
+            font-size: 10.5pt !important;
+            color: var(--text-soft) !important;
+        }
+        .layout-split .cover-stats { border-top-color: var(--ink-line); }
+        .layout-split .cover-stats strong { color: var(--paper); }
+        .layout-split .cover-stats span { color: var(--gold); }
+        .layout-split .cover .cover-logo { filter: var(--logo-filter); }
+        .layout-split .cover-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5mm;
+        }
+        .layout-split .cover-stats strong { font-size: 15pt; }
+        /* Планировка на всю колонку, цифры узким столбцом справа. */
+        .layout-split .unit-layout { grid-template-columns: 1fr 62mm; }
+        .layout-split .spec-grid { grid-template-columns: 1fr; }
+        .layout-split .usp-grid { grid-template-columns: 1fr 1fr; }
+        .layout-split .about-page .project-facts { grid-template-columns: 1fr 1fr; }
+
+        /* ЖУРНАЛ: фотография занимает верх листа, подпись живёт под ней на
+           фоне листа, а не поверх кадра. Текст идёт в две колонки. */
+        /* Подпись лежит под фотографией, поэтому блок обложки перестаёт
+           обрезать содержимое: высоту держит само изображение. */
+        .layout-editorial .cover-page .cover {
+            height: auto;
+            overflow: visible;
+            background: none;
+            margin-bottom: 8mm;
+        }
+        .layout-editorial .cover-page .cover img:not(.cover-logo) {
+            height: 175mm;
+        }
+        .layout-editorial .cover-shade { display: none; }
+        .layout-editorial .cover-caption {
+            position: static;
+            padding: 7mm 14mm 0;
+        }
+        .layout-editorial .cover-caption h2 {
+            font-size: 30pt;
+            color: var(--paper);
+            text-shadow: none;
+        }
+        .layout-editorial .cover-caption > p { color: var(--gold-soft) !important; }
+        .layout-editorial .cover-stats { border-top-color: var(--ink-line); }
+        .layout-editorial .cover-kicker { color: var(--paper-dim) !important; }
+        .layout-editorial .cover-lead { color: var(--text-soft) !important; max-width: 150mm; }
+        .layout-editorial .cover-stats strong { color: var(--paper); }
+        .layout-editorial .cover-stats span { color: var(--gold); }
+        .layout-editorial .cover .cover-logo { filter: var(--logo-filter); }
+        /* Описание в две колонки — как в журнальной полосе. */
+        .layout-editorial .project-text {
+            columns: 2;
+            column-gap: 8mm;
+        }
+        .layout-editorial .usp-grid { grid-template-columns: 1fr 1fr; }
+        .layout-editorial .about-page .project-facts { grid-template-columns: repeat(2, 1fr); }
+        .layout-editorial .unit-headline { font-size: 24pt; }
+        .layout-editorial .unit-layout { grid-template-columns: 1fr 1fr; }
     </style>
 </head>
-<body class="theme-{{ kp_theme | default('dark', true) }}">
+<body class="theme-{{ kp_theme | default('dark', true) }} layout-{{ kp_layout | default('stack', true) }}">
     <div class="toolbar-wrap">
         <div class="no-print d-flex justify-content-between mb-3">
             <div class="d-flex align-items-center gap-4">
@@ -1016,6 +1118,15 @@
                     {% for code, title in [('dark', 'Чёрный'), ('graphite', 'Графит'), ('navy', 'Синий'), ('sand', 'Песок'), ('light', 'Светлый')] %}
                     <a class="btn {{ 'btn-secondary' if code == kp_theme else 'btn-outline-secondary' }}"
                        href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), theme=code))) }}">
+                        {{ title }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {# Компоновка листов — отдельно от палитры. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    {% for code, title in [('stack', 'Столбец'), ('split', 'Сплит'), ('editorial', 'Журнал')] %}
+                    <a class="btn {{ 'btn-warning' if code == kp_layout else 'btn-outline-warning' }}"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), layout=code))) }}">
                         {{ title }}
                     </a>
                     {% endfor %}

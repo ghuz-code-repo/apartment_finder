@@ -263,6 +263,11 @@ def generate_commercial_offer(sell_id):
     if kp_theme not in ('dark', 'graphite', 'sand', 'light', 'navy'):
         kp_theme = 'dark'
 
+    # Компоновка листов отделена от палитры: их можно смешивать.
+    kp_layout = request.args.get('layout') or 'stack'
+    if kp_layout not in ('stack', 'split', 'editorial'):
+        kp_layout = 'stack'
+
     # Язык документа задаётся ?lang= и отделён от языка интерфейса: менеджер
     # печатает КП клиенту на узбекском, оставаясь в русской панели. force_locale
     # переводит и подписи документа, а тексты ЖК берутся из своих переводов.
@@ -289,6 +294,7 @@ def generate_commercial_offer(sell_id):
             usd_to_uzs_rate=actual_usd_rate,
             kp_lang=kp_lang,
             kp_theme=kp_theme,
+            kp_layout=kp_layout,
             kp_languages=current_app.config['LANGUAGES'],
             title=f"КП по объекту ID {sell_id}"
         )
