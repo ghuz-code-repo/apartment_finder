@@ -201,7 +201,10 @@ def get_apartment_card_data(sell_id: int):
         'estate_sell_category': russian_category_value,
         'estate_floor': sell.estate_floor, 'estate_rooms': sell.estate_rooms, 'estate_price_m2': sell.estate_price_m2,
         'estate_sell_status_name': sell.estate_sell_status_name, 'estate_price': sell.estate_price,
-        'estate_area': sell.estate_area, 'house': serialized_house
+        'estate_area': sell.estate_area,
+        # Номер квартиры и подъезд — для шапки КП: «Дом 1 · №233 · 36.9 м²».
+        'geo_flatnum': sell.geo_flatnum, 'geo_house_entrance': sell.geo_house_entrance,
+        'house': serialized_house
     }
 
     # Скидки уже отфильтрованы по ЖК запросом выше — хватает ключа по способу оплаты.
