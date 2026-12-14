@@ -256,6 +256,13 @@ def generate_commercial_offer(sell_id):
     fallback_usd_rate = current_app.config.get('USD_TO_UZS_RATE', 12650.0)
     actual_usd_rate = usd_rate_from_cbu if usd_rate_from_cbu is not None else fallback_usd_rate
 
+    # Оформление документа: ?theme= переключает палитру. Список закрытый —
+    # значение идёт в класс на body, и произвольная строка туда не должна
+    # попадать.
+    kp_theme = request.args.get('theme') or 'dark'
+    if kp_theme not in ('dark', 'graphite', 'sand', 'light', 'navy'):
+        kp_theme = 'dark'
+
     # Язык документа задаётся ?lang= и отделён от языка интерфейса: менеджер
     # печатает КП клиенту на узбекском, оставаясь в русской панели. force_locale
     # переводит и подписи документа, а тексты ЖК берутся из своих переводов.
@@ -281,6 +288,7 @@ def generate_commercial_offer(sell_id):
             current_date=current_date,
             usd_to_uzs_rate=actual_usd_rate,
             kp_lang=kp_lang,
+            kp_theme=kp_theme,
             kp_languages=current_app.config['LANGUAGES'],
             title=f"КП по объекту ID {sell_id}"
         )

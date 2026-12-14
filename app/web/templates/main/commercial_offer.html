@@ -573,17 +573,106 @@
            Печать: насыщенный фон требует print-color-adjust (он задан
            в @media print), на принтере без него листы выйдут белыми.
            ========================================================== */
-        :root {
+        /* Палитры документа. Тема приходит из ?theme= и ставится классом на
+           body: все цвета ниже берутся из переменных, поэтому новый вариант
+           сводится к одному блоку значений. */
+        :root,
+        .theme-dark {
+            --app-bg: #0e0f12;
             --ink: #15161a;          /* фон листа */
             --ink-soft: #1d1f25;     /* карточки на листе */
             --ink-line: #2f323b;     /* разделители */
             --paper: #f3f1ec;        /* основной текст */
             --paper-dim: #9a9ba3;    /* подписи */
+            --text-soft: #cfd0d6;    /* абзацы */
+            --text-faint: #71737c;   /* сноски */
             --gold: #c4a668;
             --gold-soft: #e0c48a;
+            --accent: #9db4e4;       /* ипотека */
+            --danger: #e08a7d;       /* скидка в таблице */
+            --page-shadow: rgba(0, 0, 0, 0.55);
+            --cover-fallback: linear-gradient(135deg, #17181d 0%, #2a2318 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.85);
+        }
+
+        /* Графит вместо чёрного: тот же характер, но лист не выглядит
+           провалом и мягче ложится на печать. */
+        .theme-graphite {
+            --app-bg: #202327;
+            --ink: #2b2f35;
+            --ink-soft: #343941;
+            --ink-line: #454b55;
+            --paper: #f4f3f0;
+            --paper-dim: #a9afb9;
+            --text-soft: #d6d9de;
+            --text-faint: #868d98;
+            --gold: #c9a961;
+            --gold-soft: #e6cf9b;
+            --accent: #a8c0e8;
+            --danger: #e59b8e;
+            --page-shadow: rgba(0, 0, 0, 0.4);
+            --cover-fallback: linear-gradient(135deg, #2b2f35 0%, #3c3526 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.85);
+        }
+
+        /* Тёплый песочный: светлый документ, золото работает по бумаге. */
+        .theme-sand {
+            --app-bg: #e8e2d6;
+            --ink: #f8f5ee;
+            --ink-soft: #f1ebdd;
+            --ink-line: #ddd3bf;
+            --paper: #2a2722;
+            --paper-dim: #8a8070;
+            --text-soft: #4a463e;
+            --text-faint: #9b9283;
+            --gold: #a97f2d;
+            --gold-soft: #8a6621;
+            --accent: #3f618f;
+            --danger: #a4452f;
+            --page-shadow: rgba(60, 50, 30, 0.18);
+            --cover-fallback: linear-gradient(135deg, #3b352a 0%, #6b5630 100%);
+            --logo-filter: none;
+        }
+
+        /* Светлый минимализм: белый лист, золото только акцентом. */
+        .theme-light {
+            --app-bg: #ebebe8;
+            --ink: #ffffff;
+            --ink-soft: #f6f6f4;
+            --ink-line: #e2e2de;
+            --paper: #1a1a1a;
+            --paper-dim: #8c8c88;
+            --text-soft: #40403c;
+            --text-faint: #a0a09b;
+            --gold: #b08d4a;
+            --gold-soft: #96763a;
+            --accent: #35598c;
+            --danger: #9c3b28;
+            --page-shadow: rgba(0, 0, 0, 0.12);
+            --cover-fallback: linear-gradient(135deg, #2f2f2f 0%, #5c4a28 100%);
+            --logo-filter: none;
+        }
+
+        /* Глубокий синий: тёмный вариант без черноты. */
+        .theme-navy {
+            --app-bg: #0b1422;
+            --ink: #12203a;
+            --ink-soft: #1a2c4b;
+            --ink-line: #2a3f63;
+            --paper: #eef3fa;
+            --paper-dim: #93a6c4;
+            --text-soft: #cdd8e8;
+            --text-faint: #71839f;
+            --gold: #c9a961;
+            --gold-soft: #e6cf9b;
+            --accent: #8fb3e8;
+            --danger: #e39385;
+            --page-shadow: rgba(0, 0, 0, 0.45);
+            --cover-fallback: linear-gradient(135deg, #12203a 0%, #3a3220 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.9);
         }
         body {
-            background-color: #0e0f12;
+            background-color: var(--app-bg);
             color: var(--paper);
         }
         .page-container {
@@ -595,7 +684,7 @@
             overflow: hidden;
         }
         @media screen {
-            .page-container { box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.55); }
+            .page-container { box-shadow: 0 1rem 2.5rem var(--page-shadow); }
         }
         /* Внутренние отступы теперь у содержимого, а не у листа. */
         .page-container > *:not(.cover):not(.plan-bleed) {
@@ -615,7 +704,7 @@
             letter-spacing: 0.01em;
         }
         .header p { color: var(--paper-dim); }
-        .header-logo { position: static; float: right; height: 30px; filter: brightness(0) invert(1) opacity(0.85); }
+        .header-logo { position: static; float: right; height: 30px; filter: var(--logo-filter); }
 
         /* Заголовок раздела: тонкая золотая черта сверху вместо подчёркивания —
            разделы читаются как главы, а не как строки таблицы. */
@@ -660,7 +749,7 @@
         .cover-caption { left: 12mm; right: 12mm; bottom: 12mm; }
         .cover-caption h2 { font-size: 34pt; letter-spacing: -0.01em; }
         .cover-caption p { color: var(--gold-soft); font-size: 11pt; letter-spacing: 0.04em; }
-        .cover-plain { background: linear-gradient(135deg, #17181d 0%, #2a2318 100%); }
+        .cover-plain { background: var(--cover-fallback); }
 
         /* Факты проекта — строка без рамок, разделённая золотыми точками. */
         .project-facts { gap: 0 1rem; }
@@ -675,7 +764,7 @@
         .project-fact i { color: var(--gold); }
         .project-title { color: var(--paper); }
         .project-subtitle { color: var(--gold-soft); }
-        .project-text { color: #cfd0d6; text-align: left; }
+        .project-text { color: var(--text-soft); text-align: left; }
         .usp-list li { color: var(--paper); }
         .usp-apartment {
             background-color: var(--ink-soft);
@@ -735,7 +824,7 @@
         }
         .payment-option-block.full_payment,
         .payment-option-block.installment { border-left-color: var(--gold); }
-        .payment-option-block.mortgage_standard { border-left-color: #6f8fd0; }
+        .payment-option-block.mortgage_standard { border-left-color: var(--accent); }
         /* Фон шапки задан в светлой основе селектором с двумя классами —
            перебиваем его таким же, иначе плашка остаётся бежевой. */
         .payment-option-block.full_payment h3,
@@ -745,13 +834,13 @@
         }
         .payment-option-block.mortgage_standard h3 {
             background: none;
-            color: #9db4e4;
+            color: var(--accent);
         }
-        .payment-details-table { color: #c7c8ce; }
+        .payment-details-table { color: var(--text-soft); }
         .payment-details-table td { border: none; }
         .payment-details-table .price-per-sqm-row td,
         .payment-details-table .benefit-row td { border-top: 1px solid var(--ink-line); }
-        .payment-details-table .text-danger { color: #e08a7d !important; }
+        .payment-details-table .text-danger { color: var(--danger) !important; }
         .price-summary { border-top: 1px dashed var(--ink-line); }
         .summary-label { color: var(--paper-dim); }
         .summary-value { font-size: 19pt; }
@@ -760,18 +849,18 @@
             color: var(--gold-soft);
             -webkit-text-fill-color: var(--gold-soft);
         }
-        .summary-value.blue { color: #9db4e4; }
+        .summary-value.blue { color: var(--accent); }
         .monthly-payment { border-top: 1px solid var(--ink-line); }
         .mortgage-terms { color: var(--paper-dim); }
 
-        .payment-schedule { color: #c7c8ce; }
+        .payment-schedule { color: var(--text-soft); }
         .payment-schedule th, .payment-schedule td { border-bottom: 1px solid var(--ink-line); }
         .payment-schedule th { color: var(--paper-dim); }
 
         .plan-item figcaption { color: var(--paper-dim); }
         .footer {
             border-top: 1px solid var(--ink-line);
-            color: #71737c;
+            color: var(--text-faint);
             padding-bottom: 8mm;
         }
         /* Панель управления живёт на тёмном фоне страницы. */
@@ -903,7 +992,7 @@
         }
     </style>
 </head>
-<body>
+<body class="theme-{{ kp_theme | default('dark', true) }}">
     <div class="toolbar-wrap">
         <div class="no-print d-flex justify-content-between mb-3">
             <div class="d-flex align-items-center gap-4">
@@ -918,6 +1007,16 @@
                     <a class="btn {{ 'btn-secondary' if code == kp_lang else 'btn-outline-secondary' }}"
                        href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), lang=code))) }}">
                         {{ code|upper }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {# Палитра документа: на время выбора оформления удобно
+                   переключать прямо на странице. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    {% for code, title in [('dark', 'Чёрный'), ('graphite', 'Графит'), ('navy', 'Синий'), ('sand', 'Песок'), ('light', 'Светлый')] %}
+                    <a class="btn {{ 'btn-secondary' if code == kp_theme else 'btn-outline-secondary' }}"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), theme=code))) }}">
+                        {{ title }}
                     </a>
                     {% endfor %}
                 </div>
