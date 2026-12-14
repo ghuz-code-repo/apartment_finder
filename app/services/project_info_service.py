@@ -34,7 +34,7 @@ KP_DESCRIPTION_SOFT_LIMIT = 900
 TEXT_FIELDS = [
     'project_class', 'developer', 'architect_bureau', 'location', 'website_url',
     'construction_tech', 'facade_materials', 'parking', 'infrastructure',
-    'concept', 'description', 'usp',
+    'concept', 'description', 'usp', 'apartment_features',
 ]
 # Переводы приходят из формы теми же полями с суффиксом языка: concept_uz и т.д.
 TEXT_FIELDS += [f'{field}_{lang}'
@@ -42,6 +42,50 @@ TEXT_FIELDS += [f'{field}_{lang}'
                 for lang in PROJECT_INFO_EXTRA_LANGS]
 INT_FIELDS = ['buildings_count', 'floors_min', 'floors_max']
 FLOAT_FIELDS = ['ceiling_height', 'area_min', 'area_max']
+
+
+# Иконка к пункту комплектации подбирается по смыслу самого пункта: так
+# маркетологу не приходится выбирать значок руками, он пишет обычный текст.
+# Порядок важен — первое совпадение выигрывает, поэтому частные слова идут
+# раньше общих.
+FEATURE_ICONS = (
+    (('тёплый пол', 'теплый пол', 'подогрев пол'), 'bi-thermometer-half'),
+    (('стяжк',), 'bi-bricks'),
+    (('перегородк', 'зониров'), 'bi-layout-split'),
+    (('замок', 'замк'), 'bi-shield-lock'),
+    (('двер',), 'bi-door-closed'),
+    (('стеклопакет', 'остеклен', 'окн'), 'bi-window'),
+    (('котёл', 'котел', 'котл', 'отоплен', 'радиатор'), 'bi-fire'),
+    (('кондицион', 'вентиляц'), 'bi-wind'),
+    (('счётчик', 'счетчик'), 'bi-speedometer2'),
+    (('электр', 'проводк', 'розетк'), 'bi-lightning-charge'),
+    (('сантех', 'водоснаб', 'водопровод'), 'bi-droplet'),
+    (('санузел', 'ванн'), 'bi-droplet-half'),
+    (('интернет', 'wi-fi', 'wifi', 'слаботоч'), 'bi-wifi'),
+    (('домофон', 'видеонаблюд', 'безопас', 'охран'), 'bi-camera-video'),
+    (('балкон', 'лоджи', 'террас'), 'bi-door-open'),
+    (('кухн',), 'bi-cup-hot'),
+    (('отделк', 'штукатур', 'покраск', 'ремонт'), 'bi-brush'),
+    (('лифт',), 'bi-arrow-down-up'),
+)
+DEFAULT_FEATURE_ICON = 'bi-check2-circle'
+
+
+def feature_icon(text):
+    """Имя иконки для пункта комплектации."""
+    lowered = (text or '').lower()
+    for keywords, icon in FEATURE_ICONS:
+        if any(word in lowered for word in keywords):
+            return icon
+    return DEFAULT_FEATURE_ICON
+
+
+def apartment_features_for_kp(project_info, lang=None):
+    """Комплектация квартиры для КП: текст пункта плюс подобранная иконка."""
+    if not project_info:
+        return []
+    return [{'text': item, 'icon': feature_icon(item)}
+            for item in project_info.apartment_feature_items_for(lang)]
 
 
 def _allowed_file(filename):

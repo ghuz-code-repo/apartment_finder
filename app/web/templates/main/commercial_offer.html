@@ -235,7 +235,7 @@
         .cover {
             position: relative;
             width: 100%;
-            height: 150mm;
+            height: 132mm;
             border-radius: 0.5rem;
             overflow: hidden;
             margin-bottom: 0.8rem;
@@ -453,6 +453,30 @@
             line-height: 1.45;
             color: #c4a668;
         }
+        /* Комплектация: плитки в две колонки с иконкой слева. Три колонки
+           режут формулировки вроде «межкомнатные перегородки для зонирования». */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.35rem 0.6rem;
+        }
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.45rem;
+            border: 1px solid #eee;
+            border-radius: 0.35rem;
+            background-color: #fcfcfc;
+            padding: 0.3rem 0.5rem;
+            font-size: 7.5pt;
+            line-height: 1.25;
+            break-inside: avoid;
+        }
+        .feature-item i {
+            color: #c4a668;
+            font-size: 10pt;
+            line-height: 1.1;
+        }
         .usp-apartment {
             margin-top: 0.5rem;
             padding: 0.5rem 0.75rem;
@@ -634,6 +658,20 @@
             <strong>{{ _('Об этой квартире:') }}</strong> {{ apartment_usp }}
         </div>
         {% endif %}
+        {% endif %}
+
+        {# Комплектация квартиры: иконку к пункту подбирает project_info_service
+           по его тексту, вручную её не задают. #}
+        {% if apartment_features %}
+        <div class="section-title">{{ _('В квартире предусмотрены') }}</div>
+        <div class="feature-grid">
+            {% for feature in apartment_features %}
+            <div class="feature-item">
+                <i class="bi {{ feature.icon }}"></i>
+                <span>{{ feature.text }}</span>
+            </div>
+            {% endfor %}
+        </div>
         {% endif %}
         {% endif %}
 
