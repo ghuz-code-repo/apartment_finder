@@ -272,6 +272,10 @@ def generate_commercial_offer(sell_id):
             project_info=project_info,
             project_render_url=(project_info_service.get_render_url(project_renders[0].filename)
                                 if project_renders else None),
+            # Остальные рендеры идут полосой на листе о проекте: раньше все,
+            # кроме первого, не использовались вовсе.
+            project_render_urls=[project_info_service.get_render_url(render.filename)
+                                 for render in project_renders[1:4]],
             apartment_usp=apartment_usp,
             apartment_features=project_info_service.apartment_features_for_kp(project_info, kp_lang),
             current_date=current_date,

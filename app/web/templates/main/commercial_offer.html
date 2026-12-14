@@ -807,6 +807,100 @@
         }
         /* Разрыв страницы нужен перед каждым листом, кроме первого. */
         .about-page, .offer-page, .plans-page { break-before: page; }
+
+        /* Обложка: слоган и ряд ключевых цифр под названием. */
+        .cover-lead {
+            color: rgba(243,241,236,0.92) !important;
+            font-size: 12pt !important;
+            font-weight: 400 !important;
+            line-height: 1.35;
+            max-width: 125mm;
+            margin: 0.8rem 0 0 !important;
+        }
+        .cover-stats {
+            display: flex;
+            gap: 10mm;
+            margin-top: 7mm;
+            padding-top: 5mm;
+            border-top: 1px solid rgba(224,196,138,0.45);
+        }
+        .cover-stats div {
+            display: flex;
+            flex-direction: column;
+        }
+        .cover-stats strong {
+            font-size: 17pt;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.1;
+        }
+        .cover-stats span {
+            font-size: 7.5pt;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(224,196,138,0.9);
+            margin-top: 0.15rem;
+        }
+
+        /* Факты проекта на листе о проекте: цифра крупно, подпись мелко. */
+        .about-page .project-facts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem 1rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--ink-line);
+        }
+        .about-page .project-fact {
+            display: flex;
+            flex-direction: column;
+            font-size: 10pt;
+            font-weight: 600;
+        }
+        .about-page .project-fact span {
+            order: -1;
+            font-size: 7pt;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--paper-dim);
+            margin-bottom: 0.15rem;
+        }
+        .about-page .project-fact i { display: none; }
+
+        /* Преимущества плитками: каждая — отдельный блок, а не строка списка. */
+        .usp-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.35rem 0.5rem;
+        }
+        .usp-chip {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.4rem;
+            background-color: var(--ink-soft);
+            border-radius: 0.3rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 8pt;
+            line-height: 1.25;
+            break-inside: avoid;
+        }
+        .usp-chip i { color: var(--gold); font-size: 9pt; line-height: 1.3; }
+        /* Когда пунктов много, плитки ужимаются, чтобы лист не рос. */
+        .usp-grid-dense .usp-chip { font-size: 7.5pt; padding: 0.28rem 0.45rem; }
+
+        /* Полоса рендеров: до трёх кадров в ряд, чтобы низ листа не пустовал. */
+        .render-strip {
+            display: flex;
+            gap: 3mm;
+            margin-top: auto;
+            padding-top: 4mm;
+        }
+        .render-strip img {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 48mm;
+            object-fit: cover;
+            border-radius: 0.3rem;
+        }
     </style>
 </head>
 <body>
@@ -859,6 +953,32 @@
                 {% if kp_class or kp_location %}
                 <p>{{ kp_class or '' }}{% if kp_class and kp_location %} · {% endif %}{{ kp_location or '' }}</p>
                 {% endif %}
+
+                {# Концепция работает слоганом: на обложке она читается лучше,
+                   чем абзацем среди описания. #}
+                {% set cover_concept = project_info.localized('concept', kp_lang) if project_info else None %}
+                {% if cover_concept %}
+                <p class="cover-lead">{{ cover_concept }}</p>
+                {% endif %}
+
+                {# Ключевые цифры прямо на обложке: клиент видит масштаб
+                   проекта, не переворачивая лист. #}
+                {% if project_info %}
+                <div class="cover-stats">
+                    {% if project_info.buildings_count %}
+                    <div><strong>{{ project_info.buildings_count }}</strong><span>{{ _('корпусов') }}</span></div>
+                    {% endif %}
+                    {% if project_info.floors_min or project_info.floors_max %}
+                    <div><strong>{{ project_info.floors_min or '' }}{% if project_info.floors_min and project_info.floors_max %}–{% endif %}{{ project_info.floors_max or '' }}</strong><span>{{ _('этажей') }}</span></div>
+                    {% endif %}
+                    {% if project_info.ceiling_height %}
+                    <div><strong>{{ project_info.ceiling_height }} м</strong><span>{{ _('потолки') }}</span></div>
+                    {% endif %}
+                    {% if project_info.area_min or project_info.area_max %}
+                    <div><strong>{{ project_info.area_min|round(0)|int if project_info.area_min else '' }}{% if project_info.area_min and project_info.area_max %}–{% endif %}{{ project_info.area_max|round(0)|int if project_info.area_max else '' }} м²</strong><span>{{ _('площади') }}</span></div>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -888,10 +1008,6 @@
                 {% endif %}
         </div>
 
-        {% set kp_concept = project_info.localized('concept', kp_lang) if project_info else None %}
-        {% if kp_concept %}
-        <p class="project-text"><strong>{{ kp_concept }}</strong></p>
-        {% endif %}
         {% set kp_description = project_info.localized('description', kp_lang) if project_info else None %}
         {% if kp_description %}
         <p class="project-text">{{ kp_description }}</p>
@@ -901,11 +1017,13 @@
         {% if project_usp or apartment_usp %}
         <div class="section-title">{{ _('Преимущества') }}</div>
         {% if project_usp %}
-        <ul class="usp-list">
+        {# Плитки, а не список: двадцать мелких галочек в три колонки
+           читались как сплошной шум. #}
+        <div class="usp-grid {% if project_usp|length > 12 %}usp-grid-dense{% endif %}">
             {% for item in project_usp %}
-            <li>{{ item }}</li>
+            <div class="usp-chip"><i class="bi bi-check2"></i><span>{{ item }}</span></div>
             {% endfor %}
-        </ul>
+        </div>
         {% endif %}
         {% if apartment_usp %}
         <div class="usp-apartment">
@@ -927,6 +1045,14 @@
             {% endfor %}
         </div>
         {% endif %}
+        {% endif %}
+
+        {% if project_render_urls %}
+        <div class="render-strip">
+            {% for url in project_render_urls %}
+            <img src="{{ url }}" alt="{{ data.apartment.house.complex_name if data.apartment.house else '' }}">
+            {% endfor %}
+        </div>
         {% endif %}
 
         <div class="footer">
