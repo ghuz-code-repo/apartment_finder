@@ -461,6 +461,7 @@ PROJECT_INFO_TRANSLATABLE_FIELDS = (
     'concept',
     'description',
     'usp',
+    'apartment_features',
 )
 PROJECT_INFO_EXTRA_LANGS = ('uz', 'en')
 
@@ -562,6 +563,9 @@ class ProjectInfo(db.Model):
     concept = db.Column(db.Text, nullable=True)  # Краткая концепция / позиционирование
     description = db.Column(db.Text, nullable=True)  # Полное описание проекта
     usp = db.Column(db.Text, nullable=True)  # УТП проекта: по одному пункту на строку
+    # Что уже сделано в квартире: тёплый пол, стеклопакеты и прочее.
+    # По пункту на строку — в КП каждый идёт отдельной плиткой с иконкой.
+    apartment_features = db.Column(db.Text, nullable=True)
 
     # --- Переводы для КП ---
     # Русский текст лежит в основных полях выше, здесь узбекский и английский.
@@ -584,6 +588,8 @@ class ProjectInfo(db.Model):
     description_en = db.Column(db.Text, nullable=True)
     usp_uz = db.Column(db.Text, nullable=True)
     usp_en = db.Column(db.Text, nullable=True)
+    apartment_features_uz = db.Column(db.Text, nullable=True)
+    apartment_features_en = db.Column(db.Text, nullable=True)
 
     renders = db.relationship('ProjectRender', backref='info', lazy='select',
                               cascade='all, delete-orphan',
@@ -616,6 +622,10 @@ class ProjectInfo(db.Model):
     def usp_items_for(self, lang=None):
         """УТП построчно на нужном языке: в КП каждый пункт идёт буллитом."""
         return self._split_usp(self.localized('usp', lang))
+
+    def apartment_feature_items_for(self, lang=None):
+        """Комплектация квартиры построчно на нужном языке."""
+        return self._split_usp(self.localized('apartment_features', lang))
 
     @property
     def usp_items(self):

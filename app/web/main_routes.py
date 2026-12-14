@@ -273,6 +273,7 @@ def generate_commercial_offer(sell_id):
             project_render_url=(project_info_service.get_render_url(project_renders[0].filename)
                                 if project_renders else None),
             apartment_usp=apartment_usp,
+            apartment_features=project_info_service.apartment_features_for_kp(project_info, kp_lang),
             current_date=current_date,
             usd_to_uzs_rate=actual_usd_rate,
             kp_lang=kp_lang,
