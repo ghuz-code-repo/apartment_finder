@@ -551,15 +551,262 @@
                 padding: 0;
                 box-shadow: none;
                 border: none;
+                background-color: var(--ink);
             }
+            /* Поля убираем у страницы, иначе тёмный лист окажется в белой
+               рамке; отступы содержимого заданы в теме. */
+            @page { margin: 0; }
+            body { background-color: var(--ink); }
             .hide-for-print { display: none !important; }
-            .plans-page, .cover-page + .offer-page { margin-top: 0; break-before: page; page-break-before: always; }
+            .about-page, .offer-page, .plans-page { margin-top: 0; page-break-before: always; }
             /* Чертёж не должен разрываться между листами. */
             .plan-item { break-inside: avoid; page-break-inside: avoid; }
             /* Обложка и блок квартиры тоже рвутся плохо: половина фотографии
                или планировка в отрыве от характеристик выглядят браком. */
             .cover, .unit-layout { break-inside: avoid; page-break-inside: avoid; }
         }
+
+        /* ==========================================================
+           Тёмная тема КП.
+           Идёт последним слоем и перекрывает значения выше: светлая
+           основа остаётся на случай отката, менять нужно только здесь.
+           Печать: насыщенный фон требует print-color-adjust (он задан
+           в @media print), на принтере без него листы выйдут белыми.
+           ========================================================== */
+        :root {
+            --ink: #15161a;          /* фон листа */
+            --ink-soft: #1d1f25;     /* карточки на листе */
+            --ink-line: #2f323b;     /* разделители */
+            --paper: #f3f1ec;        /* основной текст */
+            --paper-dim: #9a9ba3;    /* подписи */
+            --gold: #c4a668;
+            --gold-soft: #e0c48a;
+        }
+        body {
+            background-color: #0e0f12;
+            color: var(--paper);
+        }
+        .page-container {
+            background-color: var(--ink);
+            color: var(--paper);
+            /* Поля листа режем сверху: обложка и планировка уходят под обрез,
+               как в журнале, а не живут в белой рамке. */
+            padding: 0;
+            overflow: hidden;
+        }
+        @media screen {
+            .page-container { box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.55); }
+        }
+        /* Внутренние отступы теперь у содержимого, а не у листа. */
+        .page-container > *:not(.cover):not(.plan-bleed) {
+            margin-left: 12mm;
+            margin-right: 12mm;
+        }
+        .page-container::before {
+            margin: 0 0 6mm;
+            height: 4px;
+            border-radius: 0;
+        }
+
+        .header { text-align: left; padding-top: 2mm; }
+        .header h1 {
+            color: var(--paper);
+            font-size: 15pt;
+            letter-spacing: 0.01em;
+        }
+        .header p { color: var(--paper-dim); }
+        .header-logo { position: static; float: right; height: 30px; filter: brightness(0) invert(1) opacity(0.85); }
+
+        /* Заголовок раздела: тонкая золотая черта сверху вместо подчёркивания —
+           разделы читаются как главы, а не как строки таблицы. */
+        .section-title {
+            color: var(--paper);
+            border-bottom: none;
+            border-top: 1px solid var(--ink-line);
+            padding-top: 0.5rem;
+            margin-top: 1rem;
+            font-size: 10pt;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .section-title::after {
+            content: '';
+            flex: 0 0 auto;
+            display: inline-block;
+            width: 18mm;
+            height: 2px;
+            background: var(--gold);
+            margin-left: 0.6rem;
+            align-self: center;
+        }
+        .section-title {
+            display: flex;
+            align-items: baseline;
+        }
+
+        /* Обложка во весь лист: фотография под обрез, текст на ней. */
+        .cover {
+            height: 190mm;
+            border-radius: 0;
+            margin: 0 0 6mm;
+        }
+        .cover-shade {
+            background: linear-gradient(to bottom,
+                        rgba(10,11,14,0.35) 0%,
+                        rgba(10,11,14,0) 35%,
+                        rgba(10,11,14,0.92) 100%);
+        }
+        .cover-caption { left: 12mm; right: 12mm; bottom: 12mm; }
+        .cover-caption h2 { font-size: 34pt; letter-spacing: -0.01em; }
+        .cover-caption p { color: var(--gold-soft); font-size: 11pt; letter-spacing: 0.04em; }
+        .cover-plain { background: linear-gradient(135deg, #17181d 0%, #2a2318 100%); }
+
+        /* Факты проекта — строка без рамок, разделённая золотыми точками. */
+        .project-facts { gap: 0 1rem; }
+        .project-fact {
+            border: none;
+            background: none;
+            padding: 0;
+            color: var(--paper);
+            font-size: 8pt;
+        }
+        .project-fact span { color: var(--paper-dim); }
+        .project-fact i { color: var(--gold); }
+        .project-title { color: var(--paper); }
+        .project-subtitle { color: var(--gold-soft); }
+        .project-text { color: #cfd0d6; text-align: left; }
+        .usp-list li { color: var(--paper); }
+        .usp-apartment {
+            background-color: var(--ink-soft);
+            border-left-color: var(--gold);
+            color: var(--paper);
+        }
+
+        .feature-item {
+            border: none;
+            background-color: var(--ink-soft);
+            color: var(--paper);
+            padding: 0.45rem 0.6rem;
+        }
+
+        /* Квартира: номер крупно, характеристики без рамок — только цифры
+           и золотая линия сверху. */
+        .unit-headline { color: var(--paper); font-size: 20pt; }
+        .unit-headline .sep { color: var(--gold); }
+        .unit-subline { color: var(--paper-dim); }
+        .unit-plan {
+            border: none;
+            border-radius: 0;
+            padding: 0;
+            background: none;
+        }
+        /* Чертёж остаётся на светлой подложке: линии планировки на тёмном
+           фоне не читаются. */
+        .unit-plan img, .plan-item img {
+            background: #fff;
+            border-radius: 0.3rem;
+            padding: 0.4rem;
+        }
+        .spec-tile {
+            border: none;
+            border-top: 1px solid var(--ink-line);
+            border-radius: 0;
+            background: none;
+            padding: 0.5rem 0 0.2rem;
+        }
+        .spec-tile .spec-label { color: var(--paper-dim); }
+        .spec-tile .spec-value { color: var(--paper); font-size: 13pt; }
+        .spec-tile.price .spec-value { color: var(--gold-soft); }
+        .spec-label i { color: var(--gold); }
+
+        /* Варианты оплаты: тёмные карточки с золотым кантом, суммы крупно. */
+        .payment-option-block {
+            background-color: var(--ink-soft);
+            border: 1px solid var(--ink-line);
+            border-left-width: 3px;
+        }
+        .payment-option-block h3 {
+            background: none;
+            border-bottom: 1px solid var(--ink-line);
+            color: var(--paper);
+            font-size: 11pt;
+            letter-spacing: 0.04em;
+        }
+        .payment-option-block.full_payment,
+        .payment-option-block.installment { border-left-color: var(--gold); }
+        .payment-option-block.mortgage_standard { border-left-color: #6f8fd0; }
+        /* Фон шапки задан в светлой основе селектором с двумя классами —
+           перебиваем его таким же, иначе плашка остаётся бежевой. */
+        .payment-option-block.full_payment h3,
+        .payment-option-block.installment h3 {
+            background: none;
+            color: var(--gold-soft);
+        }
+        .payment-option-block.mortgage_standard h3 {
+            background: none;
+            color: #9db4e4;
+        }
+        .payment-details-table { color: #c7c8ce; }
+        .payment-details-table td { border: none; }
+        .payment-details-table .price-per-sqm-row td,
+        .payment-details-table .benefit-row td { border-top: 1px solid var(--ink-line); }
+        .payment-details-table .text-danger { color: #e08a7d !important; }
+        .price-summary { border-top: 1px dashed var(--ink-line); }
+        .summary-label { color: var(--paper-dim); }
+        .summary-value { font-size: 19pt; }
+        .summary-value.gold {
+            background: none;
+            color: var(--gold-soft);
+            -webkit-text-fill-color: var(--gold-soft);
+        }
+        .summary-value.blue { color: #9db4e4; }
+        .monthly-payment { border-top: 1px solid var(--ink-line); }
+        .mortgage-terms { color: var(--paper-dim); }
+
+        .payment-schedule { color: #c7c8ce; }
+        .payment-schedule th, .payment-schedule td { border-bottom: 1px solid var(--ink-line); }
+        .payment-schedule th { color: var(--paper-dim); }
+
+        .plan-item figcaption { color: var(--paper-dim); }
+        .footer {
+            border-top: 1px solid var(--ink-line);
+            color: #71737c;
+            padding-bottom: 8mm;
+        }
+        /* Панель управления живёт на тёмном фоне страницы. */
+        .toolbar-wrap { padding-bottom: 4mm; }
+        .toolbar-wrap .form-check-label { color: var(--paper-dim) !important; }
+
+        /* Обложка занимает лист целиком: ни шапки, ни полей. */
+        .cover-page { padding: 0; }
+        .cover-page::before { display: none; }
+        .cover-page .cover {
+            height: 297mm;
+            margin: 0;
+        }
+        /* Селектор с двумя классами: иначе логотип подхватывает правило
+           фоновой картинки обложки и растягивается на весь лист. */
+        .cover .cover-logo {
+            position: absolute;
+            top: 12mm;
+            right: 12mm;
+            width: auto;
+            height: 34px;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+            opacity: 0.9;
+            z-index: 2;
+        }
+        .cover-kicker {
+            color: rgba(243,241,236,0.75) !important;
+            font-size: 8pt !important;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            margin: 0 0 0.6rem !important;
+        }
+        /* Разрыв страницы нужен перед каждым листом, кроме первого. */
+        .about-page, .offer-page, .plans-page { break-before: page; }
     </style>
 </head>
 <body>
@@ -592,11 +839,6 @@
        бы пустой лист с одной шапкой. #}
     {% if project_render_url or project_info %}
     <div class="page-container cover-page">
-        <div class="header">
-            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="header-logo">
-            <h1>{{ _('Коммерческое предложение') }}</h1>
-            <p><strong>Golden House | {{ _('Жилая недвижимость') }}. {{ _('Дата') }}: {{ current_date }}</strong></p>
-        </div>
 
         {# Первый лист — о проекте. Всё, кроме характеристик квартиры, приходит
            из карточки ЖК: если её не заполнили, блок просто не выводится. #}
@@ -610,12 +852,24 @@
             <img src="{{ project_render_url }}" alt="{{ data.apartment.house.complex_name if data.apartment.house else '' }}">
             <div class="cover-shade"></div>
             {% endif %}
+            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="cover-logo">
             <div class="cover-caption">
+                <p class="cover-kicker">{{ _('Коммерческое предложение') }} · {{ current_date }}</p>
                 <h2>{{ data.apartment.house.complex_name if data.apartment.house else _('Жилой комплекс') }}</h2>
                 {% if kp_class or kp_location %}
                 <p>{{ kp_class or '' }}{% if kp_class and kp_location %} · {% endif %}{{ kp_location or '' }}</p>
                 {% endif %}
             </div>
+        </div>
+    </div>
+
+    {# Лист о проекте: факты, описание и комплектация. На обложке им не место —
+       она работает одним кадром. #}
+    <div class="page-container about-page">
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="header-logo">
+            <h1>{{ _('О проекте') }}</h1>
+            <p><strong>{{ data.apartment.house.complex_name if data.apartment.house else '' }}</strong></p>
         </div>
 
         <div class="project-summary">
