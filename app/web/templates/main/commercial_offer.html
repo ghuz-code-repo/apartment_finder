@@ -593,6 +593,8 @@
             --page-shadow: rgba(0, 0, 0, 0.55);
             --cover-fallback: linear-gradient(135deg, #17181d 0%, #2a2318 100%);
             --logo-filter: brightness(0) invert(1) opacity(0.85);
+            --plan-bg: #e9e6df;
+            --plan-edge: rgba(196, 166, 104, 0.32);
         }
 
         /* Графит вместо чёрного: тот же характер, но лист не выглядит
@@ -613,6 +615,8 @@
             --page-shadow: rgba(0, 0, 0, 0.4);
             --cover-fallback: linear-gradient(135deg, #2b2f35 0%, #3c3526 100%);
             --logo-filter: brightness(0) invert(1) opacity(0.85);
+            --plan-bg: #eceae6;
+            --plan-edge: rgba(196, 166, 104, 0.28);
         }
 
         /* Тёплый песочный: светлый документ, золото работает по бумаге. */
@@ -632,6 +636,8 @@
             --page-shadow: rgba(60, 50, 30, 0.18);
             --cover-fallback: linear-gradient(135deg, #3b352a 0%, #6b5630 100%);
             --logo-filter: none;
+            --plan-bg: #fbf9f3;
+            --plan-edge: rgba(42, 39, 34, 0.16);
         }
 
         /* Светлый минимализм: белый лист, золото только акцентом. */
@@ -651,6 +657,8 @@
             --page-shadow: rgba(0, 0, 0, 0.12);
             --cover-fallback: linear-gradient(135deg, #2f2f2f 0%, #5c4a28 100%);
             --logo-filter: none;
+            --plan-bg: #ffffff;
+            --plan-edge: rgba(26, 26, 26, 0.14);
         }
 
         /* Глубокий синий: тёмный вариант без черноты. */
@@ -670,6 +678,8 @@
             --page-shadow: rgba(0, 0, 0, 0.45);
             --cover-fallback: linear-gradient(135deg, #12203a 0%, #3a3220 100%);
             --logo-filter: brightness(0) invert(1) opacity(0.9);
+            --plan-bg: #eaf0f8;
+            --plan-edge: rgba(157, 180, 228, 0.30);
         }
         body {
             background-color: var(--app-bg);
@@ -784,18 +794,32 @@
         .unit-headline { color: var(--paper); font-size: 20pt; }
         .unit-headline .sep { color: var(--gold); }
         .unit-subline { color: var(--paper-dim); }
+        /* Чертёж нуждается в светлой подложке — линии на тёмном фоне не
+           читаются. Но чистый белый прямоугольник выглядит на листе дырой,
+           поэтому подложка приглушена по палитре и обведена рамкой. Высота
+           идёт за картинкой: фиксированная оставляла пустое поле под ней. */
         .unit-plan {
-            border: none;
-            border-radius: 0;
-            padding: 0;
-            background: none;
+            border: 1px solid var(--plan-edge);
+            border-radius: 2.5mm;
+            padding: 4mm;
+            background: var(--plan-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        /* Чертёж остаётся на светлой подложке: линии планировки на тёмном
-           фоне не читаются. */
-        .unit-plan img, .plan-item img {
-            background: #fff;
-            border-radius: 0.3rem;
-            padding: 0.4rem;
+        .unit-plan img {
+            width: auto;
+            max-width: 100%;
+            max-height: 78mm;
+            background: none;
+            padding: 0;
+            border-radius: 1mm;
+        }
+        .plan-item img {
+            background: var(--plan-bg);
+            border: 1px solid var(--plan-edge);
+            border-radius: 2mm;
+            padding: 4mm;
         }
         .spec-tile {
             border: none;
@@ -1339,7 +1363,7 @@
         {% if data.pricing %}
             <div class="row {% if data.pricing|length == 1 %}justify-content-center{% endif %}">
             {% for option in data.pricing %}
-                {% set col_class = 'col-8' if data.pricing|length == 1 else 'col-6' %}
+                {% set col_class = 'col-10' if data.pricing|length == 1 else 'col-6' %}
                 <div class="{{ col_class }} mb-4 payment-block" data-type-key="{{ option.type_key }}">
                 <div class="payment-option-block {{ option.type_key }}">
                         <h3>{{ option.payment_method }}</h3>
