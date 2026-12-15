@@ -573,17 +573,116 @@
            Печать: насыщенный фон требует print-color-adjust (он задан
            в @media print), на принтере без него листы выйдут белыми.
            ========================================================== */
-        :root {
+        /* Палитры документа. Тема приходит из ?theme= и ставится классом на
+           body: все цвета ниже берутся из переменных, поэтому новый вариант
+           сводится к одному блоку значений. */
+        :root,
+        .theme-dark {
+            --app-bg: #0e0f12;
             --ink: #15161a;          /* фон листа */
             --ink-soft: #1d1f25;     /* карточки на листе */
             --ink-line: #2f323b;     /* разделители */
             --paper: #f3f1ec;        /* основной текст */
             --paper-dim: #9a9ba3;    /* подписи */
+            --text-soft: #cfd0d6;    /* абзацы */
+            --text-faint: #71737c;   /* сноски */
             --gold: #c4a668;
             --gold-soft: #e0c48a;
+            --accent: #9db4e4;       /* ипотека */
+            --danger: #e08a7d;       /* скидка в таблице */
+            --page-shadow: rgba(0, 0, 0, 0.55);
+            --cover-fallback: linear-gradient(135deg, #17181d 0%, #2a2318 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.85);
+            --plan-bg: #e9e6df;
+            --plan-edge: rgba(196, 166, 104, 0.32);
+        }
+
+        /* Графит вместо чёрного: тот же характер, но лист не выглядит
+           провалом и мягче ложится на печать. */
+        .theme-graphite {
+            --app-bg: #202327;
+            --ink: #2b2f35;
+            --ink-soft: #343941;
+            --ink-line: #454b55;
+            --paper: #f4f3f0;
+            --paper-dim: #a9afb9;
+            --text-soft: #d6d9de;
+            --text-faint: #868d98;
+            --gold: #c9a961;
+            --gold-soft: #e6cf9b;
+            --accent: #a8c0e8;
+            --danger: #e59b8e;
+            --page-shadow: rgba(0, 0, 0, 0.4);
+            --cover-fallback: linear-gradient(135deg, #2b2f35 0%, #3c3526 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.85);
+            --plan-bg: #eceae6;
+            --plan-edge: rgba(196, 166, 104, 0.28);
+        }
+
+        /* Тёплый песочный: светлый документ, золото работает по бумаге. */
+        .theme-sand {
+            --app-bg: #e8e2d6;
+            --ink: #f8f5ee;
+            --ink-soft: #f1ebdd;
+            --ink-line: #ddd3bf;
+            --paper: #2a2722;
+            --paper-dim: #8a8070;
+            --text-soft: #4a463e;
+            --text-faint: #9b9283;
+            --gold: #a97f2d;
+            --gold-soft: #8a6621;
+            --accent: #3f618f;
+            --danger: #a4452f;
+            --page-shadow: rgba(60, 50, 30, 0.18);
+            --cover-fallback: linear-gradient(135deg, #3b352a 0%, #6b5630 100%);
+            --logo-filter: none;
+            --plan-bg: #fbf9f3;
+            --plan-edge: rgba(42, 39, 34, 0.16);
+        }
+
+        /* Светлый минимализм: белый лист, золото только акцентом. */
+        .theme-light {
+            --app-bg: #ebebe8;
+            --ink: #ffffff;
+            --ink-soft: #f6f6f4;
+            --ink-line: #e2e2de;
+            --paper: #1a1a1a;
+            --paper-dim: #8c8c88;
+            --text-soft: #40403c;
+            --text-faint: #a0a09b;
+            --gold: #b08d4a;
+            --gold-soft: #96763a;
+            --accent: #35598c;
+            --danger: #9c3b28;
+            --page-shadow: rgba(0, 0, 0, 0.12);
+            --cover-fallback: linear-gradient(135deg, #2f2f2f 0%, #5c4a28 100%);
+            --logo-filter: none;
+            --plan-bg: #ffffff;
+            --plan-edge: rgba(26, 26, 26, 0.14);
+        }
+
+        /* Глубокий синий: тёмный вариант без черноты. */
+        .theme-navy {
+            --app-bg: #0b1422;
+            --ink: #12203a;
+            --ink-soft: #1a2c4b;
+            --ink-line: #2a3f63;
+            --paper: #eef3fa;
+            --paper-dim: #93a6c4;
+            --text-soft: #cdd8e8;
+            --text-faint: #71839f;
+            --gold: #c9a961;
+            --gold-soft: #e6cf9b;
+            --accent: #8fb3e8;
+            --danger: #e39385;
+            --page-shadow: rgba(0, 0, 0, 0.45);
+            --cover-fallback: linear-gradient(135deg, #12203a 0%, #3a3220 100%);
+            --logo-filter: brightness(0) invert(1) opacity(0.9);
+            --plan-bg: #eaf0f8;
+            --plan-edge: rgba(157, 180, 228, 0.30);
         }
         body {
-            background-color: #0e0f12;
+            background-color: var(--app-bg);
             color: var(--paper);
         }
         .page-container {
@@ -595,7 +694,7 @@
             overflow: hidden;
         }
         @media screen {
-            .page-container { box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.55); }
+            .page-container { box-shadow: 0 1rem 2.5rem var(--page-shadow); }
         }
         /* Внутренние отступы теперь у содержимого, а не у листа. */
         .page-container > *:not(.cover):not(.plan-bleed) {
@@ -615,7 +714,7 @@
             letter-spacing: 0.01em;
         }
         .header p { color: var(--paper-dim); }
-        .header-logo { position: static; float: right; height: 30px; filter: brightness(0) invert(1) opacity(0.85); }
+        .header-logo { position: static; float: right; height: 30px; filter: var(--logo-filter); }
 
         /* Заголовок раздела: тонкая золотая черта сверху вместо подчёркивания —
            разделы читаются как главы, а не как строки таблицы. */
@@ -660,7 +759,7 @@
         .cover-caption { left: 12mm; right: 12mm; bottom: 12mm; }
         .cover-caption h2 { font-size: 34pt; letter-spacing: -0.01em; }
         .cover-caption p { color: var(--gold-soft); font-size: 11pt; letter-spacing: 0.04em; }
-        .cover-plain { background: linear-gradient(135deg, #17181d 0%, #2a2318 100%); }
+        .cover-plain { background: var(--cover-fallback); }
 
         /* Факты проекта — строка без рамок, разделённая золотыми точками. */
         .project-facts { gap: 0 1rem; }
@@ -675,7 +774,7 @@
         .project-fact i { color: var(--gold); }
         .project-title { color: var(--paper); }
         .project-subtitle { color: var(--gold-soft); }
-        .project-text { color: #cfd0d6; text-align: left; }
+        .project-text { color: var(--text-soft); text-align: left; }
         .usp-list li { color: var(--paper); }
         .usp-apartment {
             background-color: var(--ink-soft);
@@ -695,18 +794,32 @@
         .unit-headline { color: var(--paper); font-size: 20pt; }
         .unit-headline .sep { color: var(--gold); }
         .unit-subline { color: var(--paper-dim); }
+        /* Чертёж нуждается в светлой подложке — линии на тёмном фоне не
+           читаются. Но чистый белый прямоугольник выглядит на листе дырой,
+           поэтому подложка приглушена по палитре и обведена рамкой. Высота
+           идёт за картинкой: фиксированная оставляла пустое поле под ней. */
         .unit-plan {
-            border: none;
-            border-radius: 0;
-            padding: 0;
-            background: none;
+            border: 1px solid var(--plan-edge);
+            border-radius: 2.5mm;
+            padding: 4mm;
+            background: var(--plan-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        /* Чертёж остаётся на светлой подложке: линии планировки на тёмном
-           фоне не читаются. */
-        .unit-plan img, .plan-item img {
-            background: #fff;
-            border-radius: 0.3rem;
-            padding: 0.4rem;
+        .unit-plan img {
+            width: auto;
+            max-width: 100%;
+            max-height: 78mm;
+            background: none;
+            padding: 0;
+            border-radius: 1mm;
+        }
+        .plan-item img {
+            background: var(--plan-bg);
+            border: 1px solid var(--plan-edge);
+            border-radius: 2mm;
+            padding: 4mm;
         }
         .spec-tile {
             border: none;
@@ -735,7 +848,7 @@
         }
         .payment-option-block.full_payment,
         .payment-option-block.installment { border-left-color: var(--gold); }
-        .payment-option-block.mortgage_standard { border-left-color: #6f8fd0; }
+        .payment-option-block.mortgage_standard { border-left-color: var(--accent); }
         /* Фон шапки задан в светлой основе селектором с двумя классами —
            перебиваем его таким же, иначе плашка остаётся бежевой. */
         .payment-option-block.full_payment h3,
@@ -745,13 +858,13 @@
         }
         .payment-option-block.mortgage_standard h3 {
             background: none;
-            color: #9db4e4;
+            color: var(--accent);
         }
-        .payment-details-table { color: #c7c8ce; }
+        .payment-details-table { color: var(--text-soft); }
         .payment-details-table td { border: none; }
         .payment-details-table .price-per-sqm-row td,
         .payment-details-table .benefit-row td { border-top: 1px solid var(--ink-line); }
-        .payment-details-table .text-danger { color: #e08a7d !important; }
+        .payment-details-table .text-danger { color: var(--danger) !important; }
         .price-summary { border-top: 1px dashed var(--ink-line); }
         .summary-label { color: var(--paper-dim); }
         .summary-value { font-size: 19pt; }
@@ -760,18 +873,18 @@
             color: var(--gold-soft);
             -webkit-text-fill-color: var(--gold-soft);
         }
-        .summary-value.blue { color: #9db4e4; }
+        .summary-value.blue { color: var(--accent); }
         .monthly-payment { border-top: 1px solid var(--ink-line); }
         .mortgage-terms { color: var(--paper-dim); }
 
-        .payment-schedule { color: #c7c8ce; }
+        .payment-schedule { color: var(--text-soft); }
         .payment-schedule th, .payment-schedule td { border-bottom: 1px solid var(--ink-line); }
         .payment-schedule th { color: var(--paper-dim); }
 
         .plan-item figcaption { color: var(--paper-dim); }
         .footer {
             border-top: 1px solid var(--ink-line);
-            color: #71737c;
+            color: var(--text-faint);
             padding-bottom: 8mm;
         }
         /* Панель управления живёт на тёмном фоне страницы. */
@@ -807,9 +920,205 @@
         }
         /* Разрыв страницы нужен перед каждым листом, кроме первого. */
         .about-page, .offer-page, .plans-page { break-before: page; }
+
+        /* Обложка: слоган и ряд ключевых цифр под названием. */
+        .cover-lead {
+            color: rgba(243,241,236,0.92) !important;
+            font-size: 12pt !important;
+            font-weight: 400 !important;
+            line-height: 1.35;
+            max-width: 125mm;
+            margin: 0.8rem 0 0 !important;
+        }
+        .cover-stats {
+            display: flex;
+            gap: 10mm;
+            margin-top: 7mm;
+            padding-top: 5mm;
+            border-top: 1px solid rgba(224,196,138,0.45);
+        }
+        .cover-stats div {
+            display: flex;
+            flex-direction: column;
+        }
+        .cover-stats strong {
+            font-size: 17pt;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.1;
+        }
+        .cover-stats span {
+            font-size: 7.5pt;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(224,196,138,0.9);
+            margin-top: 0.15rem;
+        }
+
+        /* Факты проекта на листе о проекте: цифра крупно, подпись мелко. */
+        .about-page .project-facts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem 1rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--ink-line);
+        }
+        .about-page .project-fact {
+            display: flex;
+            flex-direction: column;
+            font-size: 10pt;
+            font-weight: 600;
+        }
+        .about-page .project-fact span {
+            order: -1;
+            font-size: 7pt;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--paper-dim);
+            margin-bottom: 0.15rem;
+        }
+        .about-page .project-fact i { display: none; }
+
+        /* Преимущества плитками: каждая — отдельный блок, а не строка списка. */
+        .usp-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.35rem 0.5rem;
+        }
+        .usp-chip {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.4rem;
+            background-color: var(--ink-soft);
+            border-radius: 0.3rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 8pt;
+            line-height: 1.25;
+            break-inside: avoid;
+        }
+        .usp-chip i { color: var(--gold); font-size: 9pt; line-height: 1.3; }
+        /* Когда пунктов много, плитки ужимаются, чтобы лист не рос. */
+        .usp-grid-dense .usp-chip { font-size: 7.5pt; padding: 0.28rem 0.45rem; }
+
+        /* Полоса рендеров: до трёх кадров в ряд, чтобы низ листа не пустовал. */
+        .render-strip {
+            display: flex;
+            gap: 3mm;
+            margin-top: auto;
+            padding-top: 4mm;
+        }
+        .render-strip img {
+            flex: 1 1 0;
+            min-width: 0;
+            height: 48mm;
+            object-fit: cover;
+            border-radius: 0.3rem;
+        }
+
+        /* ==========================================================
+           Компоновки листов. Разметка одна, различаются только сетки,
+           поэтому вариант добавляется блоком правил, а не копией шаблона.
+           ========================================================== */
+
+        /* СПЛИТ: обложка делится пополам — цветная панель с текстом слева,
+           фотография справа во всю высоту. Так устроены КП, где здание
+           показывают рядом с названием, а не под ним. */
+        .layout-split .cover {
+            display: grid;
+            grid-template-columns: 82mm 1fr;
+        }
+        .layout-split .cover img:not(.cover-logo) {
+            grid-column: 2;
+            grid-row: 1;
+            height: 100%;
+        }
+        .layout-split .cover-shade { display: none; }
+        .layout-split .cover-caption {
+            position: static;
+            grid-column: 1;
+            grid-row: 1;
+            /* Панель тянется на всю высоту листа: иначе цветная плашка
+               обрывается по высоте текста и под ней зияет фон. */
+            height: 100%;
+            align-self: stretch;
+            background-color: var(--ink-soft);
+            padding: 16mm 10mm;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        /* Подпись лежит на листе, а не на фотографии, поэтому цвета берутся
+           из палитры: белым по светлой панели ничего не видно. */
+        .layout-split .cover-caption h2 {
+            font-size: 26pt;
+            color: var(--paper);
+            text-shadow: none;
+        }
+        .layout-split .cover-kicker { color: var(--paper-dim) !important; }
+        .layout-split .cover-caption > p { color: var(--gold-soft) !important; }
+        .layout-split .cover-lead {
+            max-width: none;
+            font-size: 10.5pt !important;
+            color: var(--text-soft) !important;
+        }
+        .layout-split .cover-stats { border-top-color: var(--ink-line); }
+        .layout-split .cover-stats strong { color: var(--paper); }
+        .layout-split .cover-stats span { color: var(--gold); }
+        .layout-split .cover .cover-logo { filter: var(--logo-filter); }
+        .layout-split .cover-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5mm;
+        }
+        .layout-split .cover-stats strong { font-size: 15pt; }
+        /* Планировка на всю колонку, цифры узким столбцом справа. */
+        .layout-split .unit-layout { grid-template-columns: 1fr 62mm; }
+        .layout-split .spec-grid { grid-template-columns: 1fr; }
+        .layout-split .usp-grid { grid-template-columns: 1fr 1fr; }
+        .layout-split .about-page .project-facts { grid-template-columns: 1fr 1fr; }
+
+        /* ЖУРНАЛ: фотография занимает верх листа, подпись живёт под ней на
+           фоне листа, а не поверх кадра. Текст идёт в две колонки. */
+        /* Подпись лежит под фотографией, поэтому блок обложки перестаёт
+           обрезать содержимое: высоту держит само изображение. */
+        .layout-editorial .cover-page .cover {
+            height: auto;
+            overflow: visible;
+            background: none;
+            margin-bottom: 8mm;
+        }
+        .layout-editorial .cover-page .cover img:not(.cover-logo) {
+            height: 175mm;
+        }
+        .layout-editorial .cover-shade { display: none; }
+        .layout-editorial .cover-caption {
+            position: static;
+            padding: 7mm 14mm 0;
+        }
+        .layout-editorial .cover-caption h2 {
+            font-size: 30pt;
+            color: var(--paper);
+            text-shadow: none;
+        }
+        .layout-editorial .cover-caption > p { color: var(--gold-soft) !important; }
+        .layout-editorial .cover-stats { border-top-color: var(--ink-line); }
+        .layout-editorial .cover-kicker { color: var(--paper-dim) !important; }
+        .layout-editorial .cover-lead { color: var(--text-soft) !important; max-width: 150mm; }
+        .layout-editorial .cover-stats strong { color: var(--paper); }
+        .layout-editorial .cover-stats span { color: var(--gold); }
+        .layout-editorial .cover .cover-logo { filter: var(--logo-filter); }
+        /* Описание в две колонки — как в журнальной полосе. */
+        .layout-editorial .project-text {
+            columns: 2;
+            column-gap: 8mm;
+        }
+        .layout-editorial .usp-grid { grid-template-columns: 1fr 1fr; }
+        .layout-editorial .about-page .project-facts { grid-template-columns: repeat(2, 1fr); }
+        .layout-editorial .unit-headline { font-size: 24pt; }
+        .layout-editorial .unit-layout { grid-template-columns: 1fr 1fr; }
     </style>
 </head>
-<body>
+<body class="theme-{{ kp_theme | default('dark', true) }} layout-{{ kp_layout | default('stack', true) }}">
     <div class="toolbar-wrap">
         <div class="no-print d-flex justify-content-between mb-3">
             <div class="d-flex align-items-center gap-4">
@@ -826,6 +1135,36 @@
                         {{ code|upper }}
                     </a>
                     {% endfor %}
+                </div>
+                {# Палитра документа: на время выбора оформления удобно
+                   переключать прямо на странице. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    {% for code, title in [('dark', 'Чёрный'), ('graphite', 'Графит'), ('navy', 'Синий'), ('sand', 'Песок'), ('light', 'Светлый')] %}
+                    <a class="btn {{ 'btn-secondary' if code == kp_theme else 'btn-outline-secondary' }}"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), theme=code))) }}">
+                        {{ title }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {# Компоновка листов — отдельно от палитры. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    {% for code, title in [('stack', 'Столбец'), ('split', 'Сплит'), ('editorial', 'Журнал')] %}
+                    <a class="btn {{ 'btn-warning' if code == kp_layout else 'btn-outline-warning' }}"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), layout=code))) }}">
+                        {{ title }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {# Пока оформление выбирают, оба бланка доступны из одного адреса. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    <a class="btn btn-light"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='new'))) }}">
+                        {{ _('Новое') }}
+                    </a>
+                    <a class="btn btn-outline-light"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='classic'))) }}">
+                        {{ _('Прежнее') }}
+                    </a>
                 </div>
             </div>
             <button class="btn btn-secondary" type="button" id="printBtn">
@@ -859,6 +1198,32 @@
                 {% if kp_class or kp_location %}
                 <p>{{ kp_class or '' }}{% if kp_class and kp_location %} · {% endif %}{{ kp_location or '' }}</p>
                 {% endif %}
+
+                {# Концепция работает слоганом: на обложке она читается лучше,
+                   чем абзацем среди описания. #}
+                {% set cover_concept = project_info.localized('concept', kp_lang) if project_info else None %}
+                {% if cover_concept %}
+                <p class="cover-lead">{{ cover_concept }}</p>
+                {% endif %}
+
+                {# Ключевые цифры прямо на обложке: клиент видит масштаб
+                   проекта, не переворачивая лист. #}
+                {% if project_info %}
+                <div class="cover-stats">
+                    {% if project_info.buildings_count %}
+                    <div><strong>{{ project_info.buildings_count }}</strong><span>{{ _('корпусов') }}</span></div>
+                    {% endif %}
+                    {% if project_info.floors_min or project_info.floors_max %}
+                    <div><strong>{{ project_info.floors_min or '' }}{% if project_info.floors_min and project_info.floors_max %}–{% endif %}{{ project_info.floors_max or '' }}</strong><span>{{ _('этажей') }}</span></div>
+                    {% endif %}
+                    {% if project_info.ceiling_height %}
+                    <div><strong>{{ project_info.ceiling_height }} м</strong><span>{{ _('потолки') }}</span></div>
+                    {% endif %}
+                    {% if project_info.area_min or project_info.area_max %}
+                    <div><strong>{{ project_info.area_min|round(0)|int if project_info.area_min else '' }}{% if project_info.area_min and project_info.area_max %}–{% endif %}{{ project_info.area_max|round(0)|int if project_info.area_max else '' }} м²</strong><span>{{ _('площади') }}</span></div>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -888,10 +1253,6 @@
                 {% endif %}
         </div>
 
-        {% set kp_concept = project_info.localized('concept', kp_lang) if project_info else None %}
-        {% if kp_concept %}
-        <p class="project-text"><strong>{{ kp_concept }}</strong></p>
-        {% endif %}
         {% set kp_description = project_info.localized('description', kp_lang) if project_info else None %}
         {% if kp_description %}
         <p class="project-text">{{ kp_description }}</p>
@@ -901,11 +1262,13 @@
         {% if project_usp or apartment_usp %}
         <div class="section-title">{{ _('Преимущества') }}</div>
         {% if project_usp %}
-        <ul class="usp-list">
+        {# Плитки, а не список: двадцать мелких галочек в три колонки
+           читались как сплошной шум. #}
+        <div class="usp-grid {% if project_usp|length > 12 %}usp-grid-dense{% endif %}">
             {% for item in project_usp %}
-            <li>{{ item }}</li>
+            <div class="usp-chip"><i class="bi bi-check2"></i><span>{{ item }}</span></div>
             {% endfor %}
-        </ul>
+        </div>
         {% endif %}
         {% if apartment_usp %}
         <div class="usp-apartment">
@@ -927,6 +1290,14 @@
             {% endfor %}
         </div>
         {% endif %}
+        {% endif %}
+
+        {% if project_render_urls %}
+        <div class="render-strip">
+            {% for url in project_render_urls %}
+            <img src="{{ url }}" alt="{{ data.apartment.house.complex_name if data.apartment.house else '' }}">
+            {% endfor %}
+        </div>
         {% endif %}
 
         <div class="footer">
@@ -1003,7 +1374,7 @@
         {% if data.pricing %}
             <div class="row {% if data.pricing|length == 1 %}justify-content-center{% endif %}">
             {% for option in data.pricing %}
-                {% set col_class = 'col-8' if data.pricing|length == 1 else 'col-6' %}
+                {% set col_class = 'col-10' if data.pricing|length == 1 else 'col-6' %}
                 <div class="{{ col_class }} mb-4 payment-block" data-type-key="{{ option.type_key }}">
                 <div class="payment-option-block {{ option.type_key }}">
                         <h3>{{ option.payment_method }}</h3>

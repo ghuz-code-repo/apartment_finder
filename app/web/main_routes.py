@@ -256,6 +256,27 @@ def generate_commercial_offer(sell_id):
     fallback_usd_rate = current_app.config.get('USD_TO_UZS_RATE', 12650.0)
     actual_usd_rate = usd_rate_from_cbu if usd_rate_from_cbu is not None else fallback_usd_rate
 
+    # Оформление документа: ?theme= переключает палитру. Список закрытый —
+    # значение идёт в класс на body, и произвольная строка туда не должна
+    # попадать.
+    kp_theme = request.args.get('theme') or 'dark'
+    if kp_theme not in ('dark', 'graphite', 'sand', 'light', 'navy'):
+        kp_theme = 'dark'
+
+    # Компоновка листов отделена от палитры: их можно смешивать.
+    kp_layout = request.args.get('layout') or 'stack'
+    if kp_layout not in ('stack', 'split', 'editorial'):
+        kp_layout = 'stack'
+
+    # Прежнее оформление сохранено целиком: пока новое выбирают, менеджеру
+    # должно быть чем выставить счёт клиенту сегодня. Палитра и компоновка на
+    # него не действуют — это другой бланк, а не тема.
+    kp_style = request.args.get('style') or 'new'
+    if kp_style not in ('new', 'classic'):
+        kp_style = 'new'
+    template_name = ('main/commercial_offer_classic.html' if kp_style == 'classic'
+                     else 'main/commercial_offer.html')
+
     # Язык документа задаётся ?lang= и отделён от языка интерфейса: менеджер
     # печатает КП клиенту на узбекском, оставаясь в русской панели. force_locale
     # переводит и подписи документа, а тексты ЖК берутся из своих переводов.
@@ -265,18 +286,25 @@ def generate_commercial_offer(sell_id):
 
     with force_locale(kp_lang):
         return render_template(
-            'main/commercial_offer.html',
+            template_name,
             data=card_data,
             payment_schedule=payment_schedule,
             flat_plans=flat_plan_service.get_flat_plans(sell_id),
             project_info=project_info,
             project_render_url=(project_info_service.get_render_url(project_renders[0].filename)
                                 if project_renders else None),
+            # Остальные рендеры идут полосой на листе о проекте: раньше все,
+            # кроме первого, не использовались вовсе.
+            project_render_urls=[project_info_service.get_render_url(render.filename)
+                                 for render in project_renders[1:4]],
             apartment_usp=apartment_usp,
             apartment_features=project_info_service.apartment_features_for_kp(project_info, kp_lang),
             current_date=current_date,
             usd_to_uzs_rate=actual_usd_rate,
             kp_lang=kp_lang,
+            kp_theme=kp_theme,
+            kp_layout=kp_layout,
+            kp_style=kp_style,
             kp_languages=current_app.config['LANGUAGES'],
             title=f"КП по объекту ID {sell_id}"
         )

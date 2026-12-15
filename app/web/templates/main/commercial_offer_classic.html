@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="{{ kp_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {# Заголовок попадает в имя файла при печати в PDF, поэтому вместо
+       внутреннего ID объекта — название ЖК, понятное клиенту. #}
+    <title>{{ _('Коммерческое предложение') }}{% if data.apartment.house and data.apartment.house.complex_name %} — {{ data.apartment.house.complex_name }}{% endif %}</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/fonts/fonts.css') }}" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #fff;
+            font-size: 9pt;
+            color: #1a1a1a;
+        }
+        .page-container {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 10mm;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+        /* Тень только на экране. Bootstrap-класс .shadow-lg задавал её с
+           !important, поэтому сброс в @media print не срабатывал и внизу
+           каждого листа печаталась серая полоса. */
+        @media screen {
+            .page-container { box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15); }
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0;
+            position: relative;
+        }
+        .section-title {
+            font-size: 12pt;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #c4a668;
+            padding-bottom: 0.3rem;
+            margin-top: 0.4rem;
+            margin-bottom: 0.6rem;
+        }
+        .header-logo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 34px;
+            width: auto;
+        }
+        .header h1 {
+            color: #c4a668;
+            font-weight: 700;
+            font-size: 18pt;
+            margin: 0;
+        }
+        .header p {
+            font-size: 8.5pt;
+            color: #555;
+            margin-top: 0.2rem;
+        }
+        /* Характеристики квартиры идут в две колонки: столбиком они занимали
+           лишние 20мм, из-за которых первая страница уезжала на второй лист. */
+        .info-block {
+            background-color: #fcfcfc;
+            border: 1px solid #eee;
+            border-radius: 0.4rem;
+            padding: 0.5rem 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 1.5rem;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0.35rem 0.2rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .info-label {
+            font-weight: 500;
+            color: #666;
+            font-size: 9pt;
+        }
+        .info-value {
+            font-weight: 600;
+            color: #212529;
+            font-size: 10pt;
+        }
+        .row > .col-6 {
+            display: flex;
+            align-items: stretch;
+        }
+        .payment-option-block {
+            border: 1px solid #ddd;
+            border-radius: 0.4rem;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: #fff;
+        }
+        .payment-option-block.full_payment {
+            border-left: 4px solid #c4a668;
+        }
+        .payment-option-block.installment {
+            border-left: 4px solid #198754;
+        }
+        .payment-option-block.installment h3 {
+            background-color: #f1faf4;
+            color: #146c43;
+        }
+        /* График платежей: длинный список, поэтому компактно и с повтором
+           шапки при переносе на следующую страницу печати. */
+        .payment-schedule {
+            width: 100%;
+            font-size: 8pt;
+            border-collapse: collapse;
+        }
+        .payment-schedule th, .payment-schedule td {
+            border-bottom: 1px solid #eee;
+            padding: 0.25rem 0.4rem;
+        }
+        .payment-schedule thead {
+            display: table-header-group;
+        }
+        .payment-schedule tr {
+            break-inside: avoid;
+        }
+        .payment-option-block.mortgage_standard {
+            border-left: 4px solid #0d6efd;
+        }
+        .payment-option-block h3 {
+            font-size: 11pt;
+            font-weight: 600;
+            margin: 0;
+            padding: 0.6rem 1rem;
+            border-bottom: 1px solid #ddd;
+        }
+        .payment-option-block.full_payment h3 {
+            background-color: #fffaf0;
+            color: #a87d44;
+        }
+        .payment-option-block.mortgage_standard h3 {
+            background-color: #f0f7ff;
+            color: #0056b3;
+        }
+        .card-content {
+            padding: 0.75rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .price-summary {
+            text-align: center;
+            padding-top: 0.5rem;
+            margin-top: auto;
+            border-top: 1px dashed #ccc;
+        }
+        .payment-details-table {
+            font-size: 8.5pt;
+        }
+        .payment-details-table td {
+            padding: 0.25rem 0.2rem;
+        }
+        .payment-details-table .price-per-sqm-row td {
+            padding-top: 0.4rem;
+            border-top: 1px solid #eee;
+            font-weight: 600;
+        }
+        /* Итоговая выгода — то, ради чего клиент смотрит в КП: выделяем. */
+        .payment-details-table .benefit-row td {
+            padding-top: 0.4rem;
+            border-top: 1px solid #eee;
+            font-weight: 700;
+            color: #b02a37;
+        }
+        .summary-label {
+            font-size: 8pt;
+            text-transform: uppercase;
+            color: #777;
+            margin-bottom: 0.1rem;
+        }
+        .summary-value {
+            font-size: 16pt;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.2;
+        }
+        .summary-value.gold {
+            background: linear-gradient(to right, #DAA520, #B8860B);
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .summary-value.blue { color: #0d6efd; }
+        /* --- Первая страница: о проекте --- */
+        /* Рендер требуется в 16:9 — при таком же соотношении рамки кадр уходит
+           в документ целиком. Картинку другого формата обрежет по центру, о чём
+           менеджера предупреждают ещё при загрузке. */
+        /* Рендер и краткие факты стоят в две колонки: рендер на всю ширину
+           листа занимал бы 107мм по высоте, и первая страница не помещалась. */
+        .project-hero {
+            display: flex;
+            gap: 4mm;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+        .project-render {
+            flex: 0 0 112mm;
+            width: 112mm;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-radius: 0.4rem;
+            display: block;
+        }
+        .project-summary {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .project-title {
+            font-size: 13pt;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin: 0 0 0.1rem;
+            line-height: 1.15;
+        }
+        .project-subtitle {
+            font-size: 8.5pt;
+            color: #a87d44;
+            font-weight: 600;
+            margin: 0 0 0.5rem;
+        }
+        .project-text {
+            font-size: 8.5pt;
+            line-height: 1.4;
+            color: #333;
+            text-align: justify;
+            margin: 0 0 0.4rem;
+        }
+        /* В узкой колонке факты идут списком друг под другом. */
+        .project-facts {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .project-fact {
+            border: 1px solid #eee;
+            border-radius: 0.3rem;
+            background-color: #fcfcfc;
+            padding: 0.2rem 0.4rem;
+            font-size: 7.5pt;
+            line-height: 1.25;
+        }
+        .project-fact span {
+            color: #888;
+            margin-right: 0.25rem;
+        }
+        .usp-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            columns: 3;
+            column-gap: 0.8rem;
+        }
+        .usp-list li {
+            position: relative;
+            padding-left: 0.7rem;
+            margin-bottom: 0.25rem;
+            font-size: 8pt;
+            line-height: 1.3;
+            break-inside: avoid;
+        }
+        .usp-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.42em;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background-color: #c4a668;
+        }
+        .usp-apartment {
+            margin-top: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border-left: 3px solid #c4a668;
+            background-color: #fffaf0;
+            font-size: 8.5pt;
+        }
+        /* --- Ипотека: ежемесячный взнос --- */
+        .monthly-payment {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px dashed #ccc;
+            text-align: center;
+        }
+        .monthly-payment .summary-value { font-size: 13pt; }
+        .mortgage-terms {
+            font-size: 8pt;
+            color: #777;
+            text-align: center;
+            margin: 0.15rem 0 0;
+        }
+        /* Расчёты и планировки уезжают на отдельные листы: на первой странице им
+           остаётся полоска, где ни таблица, ни чертёж не читаются. */
+        .plans-page { margin-top: 8mm; }
+        .offer-page { margin-top: 8mm; }
+        .plan-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 6mm;
+        }
+        .plan-item {
+            margin: 0;
+            flex: 1 1 100%;
+            text-align: center;
+        }
+        .plan-item img {
+            max-width: 100%;
+            max-height: 225mm;
+            object-fit: contain;
+        }
+        /* Две колонки со второй картинки: три чертежа так укладываются в лист. */
+        .plan-grid-multi .plan-item { flex: 1 1 calc(50% - 6mm); }
+        .plan-grid-multi .plan-item img { max-height: 105mm; }
+        .plan-item figcaption {
+            font-size: 8pt;
+            color: #777;
+            margin-top: 0.2rem;
+        }
+        .footer {
+            text-align: center;
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid #ccc;
+            font-size: 8pt;
+            color: #888;
+        }
+        /* Поля листа задаёт @page, а не паддинг контейнера: иначе к 10мм
+           контейнера прибавлялись поля браузера по умолчанию. */
+        @page { size: A4; margin: 10mm; }
+        @media print {
+            body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print { display: none !important; }
+            /* Контейнер должен занимать лист целиком, иначе футеру с
+               margin-top:auto некуда опускаться и он прижимается к контенту.
+               277мм = 297 − 2×10 поля @page; берём на миллиметр меньше, чтобы
+               округление не выдавило пустой лист следом. */
+            .page-container {
+                width: auto;
+                min-height: 276mm;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+            }
+            .hide-for-print { display: none !important; }
+            .plans-page, .offer-page { margin-top: 0; break-before: page; page-break-before: always; }
+            /* Чертёж не должен разрываться между листами. */
+            .plan-item { break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="no-print d-flex justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-4">
+                <div class="form-check form-switch fs-5">
+                    <input class="form-check-input" type="checkbox" id="currencySwitch">
+                    <label class="form-check-label text-muted" for="currencySwitch" style="font-size: 1rem;">{{ _('Показать в USD') }}</label>
+                </div>
+                {# Язык документа, а не интерфейса: перезагружаем КП с ?lang=,
+                   сохраняя выставленные менеджером скидки в адресе. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    {% for code in kp_languages %}
+                    <a class="btn {{ 'btn-secondary' if code == kp_lang else 'btn-outline-secondary' }}"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), lang=code))) }}">
+                        {{ code|upper }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {# Пока оформление выбирают, оба бланка доступны из одного адреса. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    <a class="btn btn-outline-secondary"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='new'))) }}">
+                        {{ _('Новое') }}
+                    </a>
+                    <a class="btn btn-secondary"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='classic'))) }}">
+                        {{ _('Прежнее') }}
+                    </a>
+                </div>
+            </div>
+            <button class="btn btn-secondary" type="button" id="printBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-printer-fill" viewBox="0 0 16 16"><path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zM12 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1m-1 4H5a.5.5 0 0 1 0-1h6a.5.5 0 0 1 0 1m-1-2H6a.5.5 0 0 1 0-1h4a.5.5 0 0 1 0 1"/></svg>
+                {{ _('Печать') }}
+            </button>
+        </div>
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="header-logo">
+            <h1>{{ _('Коммерческое предложение') }}</h1>
+            <p><strong>Golden House | {{ _('Жилая недвижимость') }}. {{ _('Дата') }}: {{ current_date }}</strong></p>
+        </div>
+
+        {# Первый лист — о проекте. Всё, кроме характеристик квартиры, приходит
+           из карточки ЖК: если её не заполнили, блок просто не выводится. #}
+        {% if project_render_url or project_info %}
+        <div class="section-title">{{ _('О проекте') }}</div>
+
+        <div class="project-hero">
+            {% if project_render_url %}
+            <img src="{{ project_render_url }}" alt="{{ data.apartment.house.complex_name if data.apartment.house else '' }}" class="project-render">
+            {% endif %}
+
+            <div class="project-summary">
+                {% if data.apartment.house and data.apartment.house.complex_name %}
+                <h2 class="project-title">{{ data.apartment.house.complex_name }}</h2>
+                {% endif %}
+                {% set kp_class = project_info.localized('project_class', kp_lang) if project_info else None %}
+                {% set kp_location = project_info.localized('location', kp_lang) if project_info else None %}
+                {% if kp_class %}
+                <p class="project-subtitle">{{ kp_class }}{% if kp_location %} · {{ kp_location }}{% endif %}</p>
+                {% endif %}
+
+                {% if project_info %}
+                <div class="project-facts">
+                    {% if project_info.developer %}<div class="project-fact"><span>{{ _('Застройщик:') }}</span>{{ project_info.developer }}</div>{% endif %}
+                    {% if project_info.architect_bureau %}<div class="project-fact"><span>{{ _('Архитектура:') }}</span>{{ project_info.architect_bureau }}</div>{% endif %}
+                    {% if project_info.buildings_count %}<div class="project-fact"><span>{{ _('Корпусов:') }}</span>{{ project_info.buildings_count }}</div>{% endif %}
+                    {% if project_info.floors_min or project_info.floors_max %}
+                    <div class="project-fact"><span>{{ _('Этажность:') }}</span>{{ project_info.floors_min or '' }}{% if project_info.floors_min and project_info.floors_max %}–{% endif %}{{ project_info.floors_max or '' }}</div>
+                    {% endif %}
+                    {% if project_info.ceiling_height %}<div class="project-fact"><span>{{ _('Потолки:') }}</span>{{ project_info.ceiling_height }} м</div>{% endif %}
+                    {% set kp_parking = project_info.localized('parking', kp_lang) %}
+                    {% if kp_parking %}<div class="project-fact"><span>{{ _('Паркинг:') }}</span>{{ kp_parking }}</div>{% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% set kp_concept = project_info.localized('concept', kp_lang) if project_info else None %}
+        {% if kp_concept %}
+        <p class="project-text"><strong>{{ kp_concept }}</strong></p>
+        {% endif %}
+        {% set kp_description = project_info.localized('description', kp_lang) if project_info else None %}
+        {% if kp_description %}
+        <p class="project-text">{{ kp_description }}</p>
+        {% endif %}
+
+        {% set project_usp = project_info.usp_items_for(kp_lang) if project_info else [] %}
+        {% if project_usp or apartment_usp %}
+        <div class="section-title">{{ _('Преимущества') }}</div>
+        {% if project_usp %}
+        <ul class="usp-list">
+            {% for item in project_usp %}
+            <li>{{ item }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if apartment_usp %}
+        <div class="usp-apartment">
+            <strong>{{ _('Об этой квартире:') }}</strong> {{ apartment_usp }}
+        </div>
+        {% endif %}
+        {% endif %}
+        {% endif %}
+
+        <div class="section-title">{{ _('Информация об объекте') }}</div>
+        <div class="info-block">
+            <div class="info-item"><span class="info-label">{{ _('Жилой комплекс:') }}</span><span class="info-value">{{ data.apartment.house.complex_name if data.apartment.house else 'N/A' }}</span></div>
+            <div class="info-item"><span class="info-label">{{ _('Номер дома:') }}</span><span class="info-value">{{ data.apartment.house.geo_house if data.apartment.house else 'N/A' }}</span></div>
+            <div class="info-item"><span class="info-label">{{ _('Тип/Этаж/Комнат:') }}</span><span class="info-value">{{ data.apartment.estate_sell_category }} / {{ data.apartment.estate_floor }} / {{ data.apartment.estate_rooms }}</span></div>
+            <div class="info-item"><span class="info-label">{{ _('Общая площадь:') }}</span><span class="info-value">{{ data.apartment.estate_area }} м²</span></div>
+            <div class="info-item"><span class="info-label">{{ _('Цена за м² (Прайс):') }}</span><span class="info-value price-uzs" data-price="{{ data.apartment.estate_price_m2 }}">{{ "{:,.0f}".format(data.apartment.estate_price_m2) }} UZS</span></div>
+            <div class="info-item"><span class="info-label">{{ _('Прайс:') }}</span><span class="info-value price-uzs" data-price="{{ data.apartment.estate_price }}">{{ "{:,.0f}".format(data.apartment.estate_price) }} UZS</span></div>
+        </div>
+
+        <div class="footer">
+            <p>{% trans %}Это коммерческое предложение не является публичной офертой. Актуальность цен и условий уточняйте у менеджеров Golden House.{% endtrans %}</p>
+        </div>
+    </div>
+
+    {# Второй лист — расчёты: 100% оплата и ипотека с ежемесячным взносом. #}
+    <div class="page-container offer-page">
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="header-logo">
+            <h1>{{ _('Условия покупки') }}</h1>
+            <p><strong>Golden House | {{ _('Жилая недвижимость') }}. {{ _('Дата') }}: {{ current_date }}</strong></p>
+        </div>
+
+        <div class="section-title">{{ _('Предлагаемые варианты оплаты') }}</div>
+        {% if data.pricing %}
+            <div class="row {% if data.pricing|length == 1 %}justify-content-center{% endif %}">
+            {% for option in data.pricing %}
+                {% set col_class = 'col-8' if data.pricing|length == 1 else 'col-6' %}
+                <div class="{{ col_class }} mb-4 payment-block" data-type-key="{{ option.type_key }}">
+                <div class="payment-option-block {{ option.type_key }}">
+                        <h3>{{ option.payment_method }}</h3>
+                        <div class="card-content">
+                            <div>
+                                <table class="table table-sm table-borderless payment-details-table">
+                                    <tbody>
+                                        <tr><td>{{ _('Прайс:') }}</td><td class="text-end price-uzs" data-price="{{ option.base_price }}">{{ "{:,.0f}".format(option.base_price) }} UZS</td></tr>
+                                        <tr class="text-danger"><td>{{ _('Вычет (бронирование):') }}</td><td class="text-end price-uzs" data-price="{{ option.deduction }}">- {{ "{:,.0f}".format(option.deduction) }} UZS</td></tr>
+                                        {# Отдельные скидки (МПП, РОП, КД и прочие) — внутренняя кухня,
+                                           в документ для клиента идёт только их сумма. #}
+                                        {% if option.total_discount_amount > 0 %}
+                                        <tr class="benefit-row">
+                                            <td>{{ _('Скидка') }} ({{ option.total_discount_percent }}%):</td>
+                                            <td class="text-end price-uzs" data-price="{{ option.total_discount_amount }}">- {{ "{:,.0f}".format(option.total_discount_amount) }} UZS</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% if data.apartment.estate_area and data.apartment.estate_area > 0 %}
+                                            {% set price_per_sqm = option.final_price / data.apartment.estate_area %}
+                                            <tr class="price-per-sqm-row">
+                                                <td>{{ _('Цена за м² (со скидкой):') }}</td>
+                                                <td class="text-end price-uzs" data-price="{{ price_per_sqm }}">{{ "{:,.0f}".format(price_per_sqm) }} UZS</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="price-summary">
+                                {% if option.initial_payment is not none %}
+                                    <p class="summary-label">{{ _('Первоначальный взнос:') }}</p>
+                                    <p class="summary-value blue price-uzs" data-price="{{ option.initial_payment }}">{{ "{:,.0f}".format(option.initial_payment) }} UZS</p>
+                                    <p class="summary-label mt-2">{{ _('Итоговая стоимость:') }}</p>
+                                    <p class="summary-value gold price-uzs" data-price="{{ option.final_price }}">{{ "{:,.0f}".format(option.final_price) }} UZS</p>
+                                {% else %}
+                                    <p class="summary-label">{{ _('Итоговая стоимость:') }}</p>
+                                    <p class="summary-value gold price-uzs" data-price="{{ option.final_price }}">{{ "{:,.0f}".format(option.final_price) }} UZS</p>
+                                {% endif %}
+                            </div>
+                            {# Ежемесячный взнос показываем только когда в настройках
+                               калькулятора заданы ставка и срок стандартной ипотеки. #}
+                            {% if option.monthly_payment %}
+                            <div class="monthly-payment">
+                                {% if option.monthly_payment_after_cadastre %}
+                                    {# Ставка меняется на кадастре: показываем оба платежа
+                                       и сколько месяцев действует каждый. #}
+                                    <p class="summary-label">{{ _('Ежемесячный взнос до кадастра:') }}</p>
+                                    <p class="summary-value blue price-uzs" data-price="{{ option.monthly_payment }}">{{ "{:,.0f}".format(option.monthly_payment) }} UZS</p>
+                                    <p class="mortgage-terms">
+                                        {{ option.months_before_cadastre }} {{ _('мес.') }} · {{ option.mortgage_rate_annual }}% {{ _('годовых') }}
+                                    </p>
+                                    <p class="summary-label mt-2">{{ _('После кадастра:') }}</p>
+                                    <p class="summary-value blue price-uzs" data-price="{{ option.monthly_payment_after_cadastre }}">{{ "{:,.0f}".format(option.monthly_payment_after_cadastre) }} UZS</p>
+                                    <p class="mortgage-terms">
+                                        {{ option.months_after_cadastre }} {{ _('мес.') }} · {{ option.mortgage_rate_after_cadastre }}% {{ _('годовых') }}
+                                    </p>
+                                {% else %}
+                                    <p class="summary-label">{{ _('Ежемесячный взнос:') }}</p>
+                                    <p class="summary-value blue price-uzs" data-price="{{ option.monthly_payment }}">{{ "{:,.0f}".format(option.monthly_payment) }} UZS</p>
+                                {% endif %}
+                                <p class="mortgage-terms">
+                                    {{ _(option.body_label) if option.body_label else _('Кредит') }}: <span class="price-uzs" data-price="{{ option.mortgage_body }}">{{ "{:,.0f}".format(option.mortgage_body) }} UZS</span>
+                                    · {{ _('срок') }} {{ option.mortgage_term_months }} {{ _('мес.') }}
+                                    {%- if not option.monthly_payment_after_cadastre and option.mortgage_rate_annual %} · {{ option.mortgage_rate_annual }}% {{ _('годовых') }}{% endif %}
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-warning">{{ _('Не удалось рассчитать варианты оплаты.') }}</div>
+        {% endif %}
+
+        {# График платежей идёт только с рассрочкой: у 100% оплаты и ипотеки
+           графика нет — там платежи ведёт банк. #}
+        {% if payment_schedule %}
+        <div class="section-title">{{ _('График платежей') }}</div>
+        <table class="payment-schedule">
+            <thead>
+                <tr>
+                    <th>№</th>
+                    <th>{{ _('Дата платежа') }}</th>
+                    <th>{{ _('Назначение') }}</th>
+                    <th class="text-end">{{ _('Сумма') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payment_schedule %}
+                <tr>
+                    <td>{{ payment.month_number }}</td>
+                    <td>{{ payment.date_display }}</td>
+                    <td>
+                        {% if payment.type == 'initial_payment' %}{{ _('Первоначальный взнос') }}
+                        {% else %}{{ _('Ежемесячный платёж') }}{% endif %}
+                    </td>
+                    <td class="text-end price-uzs" data-price="{{ payment.amount }}">{{ "{:,.0f}".format(payment.amount) }} UZS</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <div class="footer">
+            <p>{% trans %}Это коммерческое предложение не является публичной офертой. Актуальность цен и условий уточняйте у менеджеров Golden House.{% endtrans %}</p>
+        </div>
+    </div>
+
+    {# Отдельный лист с планировками. Файлы идут через наш прокси /plans/<id>/<index>,
+       порядок и нумерация — как в ответе Macro. #}
+    {% if flat_plans and flat_plans.files %}
+    <div class="page-container plans-page">
+        <div class="header">
+            <img src="{{ url_for('static', filename='logo_light.svg') }}" alt="{{ _('Логотип') }}" class="header-logo">
+            <h1>{{ _('Планировка') }}</h1>
+            <p><strong>Golden House | {{ _('Жилая недвижимость') }}. {{ _('Дата') }}: {{ current_date }}</strong></p>
+        </div>
+
+        <div class="section-title">
+            {{ _('Планировка') }}{% if flat_plans.plan_name %} — {{ flat_plans.plan_name }}{% endif %}
+        </div>
+
+        {% set multiple = flat_plans.files | length > 1 %}
+        <div class="plan-grid {% if multiple %}plan-grid-multi{% endif %}">
+            {% for file in flat_plans.files %}
+            <figure class="plan-item">
+                <img src="{{ url_for('plans.plan_image', sell_id=data.apartment.id, index=loop.index0) }}"
+                     alt="{{ file.title }}">
+                {# Подписи от Macro приходят по-английски ("Main image"), в документе
+                   для клиента их не показываем — только порядковый номер. #}
+                {% if multiple %}
+                <figcaption>{{ _('Вариант') }} {{ loop.index }}</figcaption>
+                {% endif %}
+            </figure>
+            {% endfor %}
+        </div>
+
+        <div class="footer">
+            <p>{% trans %}Планировка приведена для ознакомления. Точные размеры уточняйте у менеджеров Golden House.{% endtrans %}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const USD_TO_UZS_RATE = {{ usd_to_uzs_rate }};
+            const currencySwitch = document.getElementById('currencySwitch');
+            if (currencySwitch) {
+                currencySwitch.addEventListener('change', () => {
+                    const isUsd = currencySwitch.checked;
+                    document.querySelectorAll('.price-uzs').forEach(el => {
+                        const uzsValue = parseFloat(el.dataset.price);
+                        if (isNaN(uzsValue)) return;
+                        if (isUsd) {
+                            el.textContent = '$' + (uzsValue / USD_TO_UZS_RATE).toLocaleString('en-US', {maximumFractionDigits: 0});
+                        } else {
+                            el.textContent = uzsValue.toLocaleString('ru-RU', {maximumFractionDigits: 0}) + ' UZS';
+                        }
+                    });
+                });
+            }
+
+            // Выбирать нечего: в КП уходят ровно те варианты, что менеджер видел
+            // на карточке, поэтому кнопка сразу отправляет документ на печать.
+            const printBtn = document.getElementById('printBtn');
+            if (printBtn) {
+                printBtn.addEventListener('click', () => window.print());
+            }
+        });
+    </script>
+</body>
+</html>

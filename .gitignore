@@ -17,3 +17,6 @@ app/web/__pycache__/*
 migrations_planning/__pycache__/*
 app/__pycache__/*
 instance/*
+
+# Загрузки приложения — рантайм, не исходники
+/uploads/
