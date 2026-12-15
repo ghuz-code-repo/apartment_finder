@@ -1155,6 +1155,17 @@
                     </a>
                     {% endfor %}
                 </div>
+                {# Пока оформление выбирают, оба бланка доступны из одного адреса. #}
+                <div class="btn-group btn-group-sm" role="group">
+                    <a class="btn btn-light"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='new'))) }}">
+                        {{ _('Новое') }}
+                    </a>
+                    <a class="btn btn-outline-light"
+                       href="{{ url_for(request.endpoint, **dict(request.view_args, **dict(request.args.to_dict(), style='classic'))) }}">
+                        {{ _('Прежнее') }}
+                    </a>
+                </div>
             </div>
             <button class="btn btn-secondary" type="button" id="printBtn">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-printer-fill" viewBox="0 0 16 16"><path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zM12 7H4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1m-1 4H5a.5.5 0 0 1 0-1h6a.5.5 0 0 1 0 1m-1-2H6a.5.5 0 0 1 0-1h4a.5.5 0 0 1 0 1"/></svg>

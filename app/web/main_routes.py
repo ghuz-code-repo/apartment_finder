@@ -268,6 +268,15 @@ def generate_commercial_offer(sell_id):
     if kp_layout not in ('stack', 'split', 'editorial'):
         kp_layout = 'stack'
 
+    # Прежнее оформление сохранено целиком: пока новое выбирают, менеджеру
+    # должно быть чем выставить счёт клиенту сегодня. Палитра и компоновка на
+    # него не действуют — это другой бланк, а не тема.
+    kp_style = request.args.get('style') or 'new'
+    if kp_style not in ('new', 'classic'):
+        kp_style = 'new'
+    template_name = ('main/commercial_offer_classic.html' if kp_style == 'classic'
+                     else 'main/commercial_offer.html')
+
     # Язык документа задаётся ?lang= и отделён от языка интерфейса: менеджер
     # печатает КП клиенту на узбекском, оставаясь в русской панели. force_locale
     # переводит и подписи документа, а тексты ЖК берутся из своих переводов.
@@ -277,7 +286,7 @@ def generate_commercial_offer(sell_id):
 
     with force_locale(kp_lang):
         return render_template(
-            'main/commercial_offer.html',
+            template_name,
             data=card_data,
             payment_schedule=payment_schedule,
             flat_plans=flat_plan_service.get_flat_plans(sell_id),
@@ -295,6 +304,7 @@ def generate_commercial_offer(sell_id):
             kp_lang=kp_lang,
             kp_theme=kp_theme,
             kp_layout=kp_layout,
+            kp_style=kp_style,
             kp_languages=current_app.config['LANGUAGES'],
             title=f"КП по объекту ID {sell_id}"
         )
