@@ -80,7 +80,14 @@ document.addEventListener('DOMContentLoaded', function () {
         'priceDynamicsChart': (isUsd) => {
             const chartData = charts_json_data.price_dynamics;
             const ctx = document.getElementById('priceDynamicsChart');
-            if (!ctx || !chartData || !chartData.data || !chartData.data.length) return;
+            if (!ctx) return;
+            // Пустой холст неотличим от сломавшегося графика, а по редким типам
+            // помещений сделок может не быть вовсе — говорим об этом прямо.
+            if (!chartData || !chartData.data || !chartData.data.length) {
+                ctx.parentElement.innerHTML =
+                    `<div class="alert alert-secondary text-center mb-0">${window.i18n.no_price_data}</div>`;
+                return;
+            }
 
             const divisor = isUsd ? usdRate : 1;
             initializedCharts['priceDynamicsChart'] = new Chart(ctx, {
@@ -206,38 +213,37 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    // --- ЛОГИКА ПЕРЕКЛЮЧЕНИЯ ВКЛАДОК (Lazy Loading) ---
-    const tabs = document.querySelectorAll('button[data-bs-toggle="tab"]');
-    tabs.forEach(tab => {
-        tab.addEventListener('shown.bs.tab', function (event) {
-            const targetPaneId = event.target.getAttribute('data-bs-target');
-            const isUsd = document.getElementById('currencyToggle')?.checked;
+    // --- ЛЕНИВАЯ ЗАГРУЗКА ГРАФИКОВ ---
+    // Одна карта на оба случая: и переключение вкладки, и открытие страницы
+    // сразу на вкладке. Раньше это были два расходящихся списка, и вкладки,
+    // попавшие только в первый, оставались с пустым холстом — а страница
+    // открывается не на первой вкладке всякий раз, когда отчёт восстановил
+    // запомненную (например, после смены типа недвижимости).
+    const paneCharts = {
+        'dynamics-pane': { key: 'planFactChart', init: isUsd => chartInitializers.planFactChart(isUsd) },
+        'remainders-pane': { key: 'paceQuarterlyChart', init: () => chartInitializers.salesPaceMetrics() },
+        'analysis-pane': { key: 'floorChart', init: () => chartInitializers.analysisCharts() },
+        'pricing-pane': { key: 'priceDynamicsChart', init: isUsd => chartInitializers.priceDynamicsChart(isUsd) },
+        'layout-pane': { key: 'layoutChart', init: () => chartInitializers.layoutAnalysisChart() }
+    };
 
-            if (targetPaneId === '#remainders-pane' && !initializedCharts['paceQuarterlyChart']) {
-                chartInitializers.salesPaceMetrics();
-            } else if (targetPaneId === '#analysis-pane' && !initializedCharts['floorChart']) {
-                chartInitializers.analysisCharts();
-            } else if (targetPaneId === '#pricing-pane' && !initializedCharts['priceDynamicsChart']) {
-                chartInitializers.priceDynamicsChart(isUsd);
-            } else if (targetPaneId === '#layout-pane' && !initializedCharts['layoutChart']) {
-                chartInitializers.layoutAnalysisChart();
-            }
+    function initPaneCharts(paneId) {
+        const entry = paneCharts[paneId];
+        if (!entry || initializedCharts[entry.key]) return;
+        entry.init(document.getElementById('currencyToggle')?.checked);
+    }
+
+    document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function (event) {
+            const target = event.target.getAttribute('data-bs-target') || '';
+            initPaneCharts(target.replace('#', ''));
         });
     });
 
     // --- ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ ---
-    const isInitiallyUsd = document.getElementById('currencyToggle')?.checked;
     const activeTabPane = document.querySelector('.tab-content .tab-pane.show.active');
-
     if (activeTabPane) {
-        const activeId = activeTabPane.id;
-        if (activeId === 'dynamics-pane') {
-            chartInitializers.planFactChart(isInitiallyUsd);
-        } else if (activeId === 'layout-pane') {
-            chartInitializers.layoutAnalysisChart();
-        } else if (activeId === 'remainders-pane') {
-            chartInitializers.salesPaceMetrics();
-        }
+        initPaneCharts(activeTabPane.id);
     }
 
     // --- ПЕРЕКЛЮЧАТЕЛЬ ВАЛЮТ ---
