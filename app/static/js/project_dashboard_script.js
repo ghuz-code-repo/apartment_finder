@@ -14,6 +14,133 @@ document.addEventListener('DOMContentLoaded', function () {
         return prefix + new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
     }
 
+
+    // --- СДЕЛКИ МЕСЯЦА (раскрытие точки графика) ---
+
+    const monthDeals = {
+        modal: null,
+
+        /** Адрес берётся от текущей страницы: в нём уже закодировано имя ЖК. */
+        url(year, month) {
+            const base = window.location.pathname.replace(/\/$/, '');
+            const propType = new URLSearchParams(window.location.search).get('property_type');
+            const query = propType ? `?property_type=${encodeURIComponent(propType)}` : '';
+            return `${base}/deals/${year}/${month}${query}`;
+        },
+
+        open(year, month) {
+            const wrap = document.getElementById('monthDealsModal');
+            if (!wrap) return;
+
+            const loading = document.getElementById('monthDealsLoading');
+            const empty = document.getElementById('monthDealsEmpty');
+            const error = document.getElementById('monthDealsError');
+            const tableWrap = document.getElementById('monthDealsTableWrap');
+
+            loading.classList.remove('d-none');
+            empty.classList.add('d-none');
+            error.classList.add('d-none');
+            tableWrap.classList.add('d-none');
+
+            const monthName = (window.i18n.months || [])[month - 1] || month;
+            document.getElementById('monthDealsTitle').textContent =
+                `${window.i18n.month_deals_title} ${monthName} ${year}`;
+            document.getElementById('monthDealsSubtitle').textContent = '';
+
+            this.modal = this.modal || new bootstrap.Modal(wrap);
+            this.modal.show();
+
+            fetch(this.url(year, month), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(response => {
+                    if (!response.ok) throw new Error(response.status);
+                    return response.json();
+                })
+                .then(payload => {
+                    loading.classList.add('d-none');
+                    if (!payload.deals.length) {
+                        empty.classList.remove('d-none');
+                        return;
+                    }
+                    this.render(payload);
+                    tableWrap.classList.remove('d-none');
+                })
+                .catch(() => {
+                    loading.classList.add('d-none');
+                    error.textContent = window.i18n.month_deals_failed;
+                    error.classList.remove('d-none');
+                });
+        },
+
+        render(payload) {
+            const isUsd = document.getElementById('currencyToggle')?.checked;
+            const money = value => (value === null || value === undefined)
+                ? '—'
+                : formatCurrency(value / (isUsd ? usdRate : 1), isUsd);
+
+            const propType = new URLSearchParams(window.location.search).get('property_type');
+            document.getElementById('monthDealsSubtitle').textContent = [
+                `${window.i18n.month_deals_count}: ${payload.totals.count}`,
+                `${window.i18n.month_deals_avg}: ${money(payload.totals.avg_price_per_m2)}`,
+                propType || window.i18n.month_deals_all_types
+            ].join(' · ');
+
+            const body = document.querySelector('#monthDealsTable tbody');
+            body.innerHTML = '';
+            payload.deals.forEach(deal => {
+                const row = document.createElement('tr');
+                // Скидка показывается и в деньгах, и в процентах: по одной
+                // цифре не видно ни веса уступки, ни её доли.
+                const discount = deal.discount_percent === null
+                    ? '—'
+                    : `${money(deal.discount_sum)} <span class="text-muted">(${deal.discount_percent}%)</span>`;
+                row.innerHTML = `
+                    <td>${deal.house_name || '—'}</td>
+                    <td>${deal.flat_number || '—'}</td>
+                    <td class="text-center">${deal.floor ?? '—'}</td>
+                    <td>${deal.property_type || '—'}</td>
+                    <td class="text-end">${deal.area} м²</td>
+                    <td class="text-end">${money(deal.price)}</td>
+                    <td class="text-end fw-semibold">${money(deal.deal_sum)}</td>
+                    <td class="text-end">${money(deal.deal_price_per_m2)}</td>
+                    <td>${deal.payment_method}</td>
+                    <td class="text-end">${discount}</td>
+                    <td>${deal.deal_date || '—'}</td>
+                    <td>${deal.agreement_number || '—'}</td>`;
+                body.appendChild(row);
+            });
+
+            const foot = document.querySelector('#monthDealsTable tfoot');
+            foot.innerHTML = `
+                <tr>
+                    <td colspan="4">${window.i18n.month_deals_total}</td>
+                    <td class="text-end">${payload.totals.area} м²</td>
+                    <td></td>
+                    <td class="text-end">${money(payload.totals.deal_sum)}</td>
+                    <td class="text-end">${money(payload.totals.avg_price_per_m2)}</td>
+                    <td></td>
+                    <td class="text-end">${money(payload.totals.discount_sum)}</td>
+                    <td colspan="2"></td>
+                </tr>`;
+        }
+    };
+
+    /**
+     * Нажатие по точке графика раскрывает сделки её месяца. Метка либо
+     * «MM.YYYY» (динамика цены), либо «MM» в текущем году (план/факт).
+     */
+    function dealsDrilldown(chart, event, fallbackYear) {
+        const points = chart.getElementsAtEventForMode(event, 'index', { intersect: false }, true);
+        if (!points.length) return;
+
+        const label = String(chart.data.labels[points[0].index] || '');
+        const parts = label.split('.');
+        const month = parseInt(parts[0], 10);
+        const year = parts.length > 1 ? parseInt(parts[1], 10) : fallbackYear;
+        if (!month || !year) return;
+
+        monthDeals.open(year, month);
+    }
+
     // --- РЕЕСТР ИНИЦИАЛИЗАТОРОВ ГРАФИКОВ ---
     const chartInitializers = {
 
@@ -40,6 +167,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: (event, _elements, chart) => dealsDrilldown(chart, event, new Date().getFullYear()),
+                    onHover: (event, elements) => {
+                        event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                    },
                     scales: { y: { beginAtZero: true, ticks: { callback: value => formatCurrency(value, isUsd) } } },
                     plugins: { tooltip: { callbacks: { label: context => `${context.dataset.label}: ${formatCurrency(context.parsed.y, isUsd)}` } } }
                 }
@@ -99,6 +230,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: (event, _elements, chart) => dealsDrilldown(chart, event),
+                    onHover: (event, elements) => {
+                        event.native.target.style.cursor = elements.length ? 'pointer' : 'default';
+                    },
                     scales: { y: { beginAtZero: false, ticks: { callback: value => formatCurrency(value, isUsd) } } },
                     plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => `${context.dataset.label}: ${formatCurrency(context.parsed.y, isUsd)}` } } }
                 }

@@ -467,6 +467,50 @@
 {% block scripts %}
 {{ super() }}
 <script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+
+{# Сделки месяца: раскрываются нажатием на точку графика динамики цены
+   и на столбец план/факта. Таблица заполняется скриптом. #}
+<div class="modal fade" id="monthDealsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title mb-0" id="monthDealsTitle">{{ _('Сделки месяца') }}</h5>
+          <small class="text-muted" id="monthDealsSubtitle"></small>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('Закрыть') }}"></button>
+      </div>
+      <div class="modal-body">
+        <div id="monthDealsLoading" class="text-center text-muted p-4">{{ _('Загрузка…') }}</div>
+        <div id="monthDealsEmpty" class="alert alert-secondary d-none">{{ _('В этом месяце сделок нет.') }}</div>
+        <div id="monthDealsError" class="alert alert-danger d-none"></div>
+        <div class="table-responsive d-none" id="monthDealsTableWrap">
+          <table class="table modern-table table-sm align-middle mb-0" id="monthDealsTable">
+            <thead>
+              <tr>
+                <th>{{ _('Дом') }}</th>
+                <th>{{ _('№') }}</th>
+                <th class="text-center">{{ _('Этаж') }}</th>
+                <th>{{ _('Тип') }}</th>
+                <th class="text-end">{{ _('Площадь') }}</th>
+                <th class="text-end">{{ _('Цена витрины') }}</th>
+                <th class="text-end">{{ _('Стоимость договора') }}</th>
+                <th class="text-end">{{ _('Цена за м² по договору') }}</th>
+                <th>{{ _('Вид оплаты') }}</th>
+                <th class="text-end">{{ _('Скидка') }}</th>
+                <th>{{ _('Дата') }}</th>
+                <th>{{ _('Договор') }}</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot class="table-group-divider fw-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
     document.addEventListener('DOMContentLoaded', function() {
     const table = document.getElementById('exclusionTable');
@@ -522,7 +566,18 @@
         no_payment_data: "{{ _('Нет данных по типам оплаты.') }}",
         no_pace_data: "{{ _('Нет данных для расчета темпа продаж.') }}",
         quarterly_pace: "{{ _('Средний темп за квартал') }}",
-        no_price_data: "{{ _('По этому типу помещений сделок пока нет.') }}"
+        month_deals_title: "{{ _('Сделки за') }}",
+        no_price_data: "{{ _('По этому типу помещений сделок пока нет.') }}",
+        month_deals_count: "{{ _('Сделок') }}",
+        month_deals_avg: "{{ _('средняя цена за м²') }}",
+        month_deals_all_types: "{{ _('Все типы') }}",
+        month_deals_total: "{{ _('Итого') }}",
+        month_deals_failed: "{{ _('Не удалось загрузить сделки за месяц.') }}",
+        months: [
+            "{{ _('январь') }}", "{{ _('февраль') }}", "{{ _('март') }}", "{{ _('апрель') }}",
+            "{{ _('май') }}", "{{ _('июнь') }}", "{{ _('июль') }}", "{{ _('август') }}",
+            "{{ _('сентябрь') }}", "{{ _('октябрь') }}", "{{ _('ноябрь') }}", "{{ _('декабрь') }}"
+        ]
     };
 </script>
 <script src="{{ url_for('static', filename='js/report_script.js') }}"></script>

@@ -529,6 +529,25 @@ def project_dashboard(complex_name):
     )
 
 
+@report_bp.route('/project-dashboard/<path:complex_name>/deals/<int:year>/<int:month>')
+@login_required
+@permission_required('projects_dashboard_view')
+def project_dashboard_month_deals(complex_name, year, month):
+    """Сделки месяца, раскрытые из точки на графике динамики цены."""
+    if not 1 <= month <= 12:
+        abort(404)
+
+    selected_prop_type = request.args.get('property_type') or None
+    payload = project_dashboard_service.get_month_deals(
+        complex_name, year, month, selected_prop_type
+    )
+    payload['complex_name'] = complex_name
+    payload['year'] = year
+    payload['month'] = month
+    payload['property_type'] = selected_prop_type
+    return jsonify(payload)
+
+
 @report_bp.route('/project-passport/<path:complex_name>')
 @login_required
 @permission_required('projects_passport_view')  # Используем то же право, что и для дашборда
