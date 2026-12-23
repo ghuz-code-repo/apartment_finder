@@ -53,7 +53,8 @@ def get_price_dynamics_data(complex_name: str, mysql_property_key: str = None):
     query = mysql_session.query(
         extract('year', effective_date).label('deal_year'),
         extract('month', effective_date).label('deal_month'),
-        (EstateDeal.deal_sum / EstateSell.estate_area).label('price_per_sqm')
+        EstateDeal.deal_sum.label('deal_sum'),
+        EstateSell.estate_area.label('area')
     ).join(EstateSell, EstateDeal.estate_sell_id == EstateSell.id) \
         .join(EstateHouse, EstateSell.house_id == EstateHouse.id) \
         .filter(
@@ -70,10 +71,13 @@ def get_price_dynamics_data(complex_name: str, mysql_property_key: str = None):
         query = query.filter(EstateSell.estate_sell_category == mysql_property_key)
 
     subquery = query.subquery()
+    # Цена за метр по месяцу — сумма договоров на сумму площадей, а не среднее
+    # из цен отдельных сделок: во втором случае студия весит столько же,
+    # сколько трёхкомнатная, и месяц с россыпью мелких лотов задирает цифру.
     monthly_avg_query = mysql_session.query(
         subquery.c.deal_year,
         subquery.c.deal_month,
-        func.avg(subquery.c.price_per_sqm).label('avg_price')
+        (func.sum(subquery.c.deal_sum) / func.sum(subquery.c.area)).label('avg_price')
     ).group_by(subquery.c.deal_year, subquery.c.deal_month) \
         .order_by(subquery.c.deal_year, subquery.c.deal_month)
 
@@ -166,13 +170,16 @@ def get_month_deals(complex_name: str, year: int, month: int, property_type: str
             'discount_percent': round(discount_percent, 1) if discount_percent is not None else None,
         })
 
-    # Итог по месяцу: средняя цена за м² считается так же, как точка графика —
-    # среднее по сделкам, а не сумма договоров на сумму площадей.
+    # Итог по месяцу считается той же формулой, что и точка графика: сумма
+    # договоров на сумму площадей. Иначе итог таблицы расходился бы с цифрой,
+    # из которой её открыли.
+    total_sum = sum(d['deal_sum'] for d in deals)
+    total_area = sum(d['area'] for d in deals)
     totals = {
         'count': len(deals),
-        'deal_sum': sum(d['deal_sum'] for d in deals),
-        'area': round(sum(d['area'] for d in deals), 1),
-        'avg_price_per_m2': round(sum(d['deal_price_per_m2'] for d in deals) / len(deals)) if deals else 0,
+        'deal_sum': total_sum,
+        'area': round(total_area, 1),
+        'avg_price_per_m2': round(total_sum / total_area) if total_area else 0,
         'discount_sum': sum(d['discount_sum'] for d in deals if d['discount_sum'] is not None),
     }
 
