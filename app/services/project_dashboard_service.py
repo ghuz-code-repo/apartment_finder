@@ -53,7 +53,8 @@ def get_price_dynamics_data(complex_name: str, mysql_property_key: str = None):
     query = mysql_session.query(
         extract('year', effective_date).label('deal_year'),
         extract('month', effective_date).label('deal_month'),
-        (EstateDeal.deal_sum / EstateSell.estate_area).label('price_per_sqm')
+        EstateDeal.deal_sum.label('deal_sum'),
+        EstateSell.estate_area.label('area')
     ).join(EstateSell, EstateDeal.estate_sell_id == EstateSell.id) \
         .join(EstateHouse, EstateSell.house_id == EstateHouse.id) \
         .filter(
@@ -70,10 +71,13 @@ def get_price_dynamics_data(complex_name: str, mysql_property_key: str = None):
         query = query.filter(EstateSell.estate_sell_category == mysql_property_key)
 
     subquery = query.subquery()
+    # Цена за метр по месяцу — сумма договоров на сумму площадей, а не среднее
+    # из цен отдельных сделок: во втором случае студия весит столько же,
+    # сколько трёхкомнатная, и месяц с россыпью мелких лотов задирает цифру.
     monthly_avg_query = mysql_session.query(
         subquery.c.deal_year,
         subquery.c.deal_month,
-        func.avg(subquery.c.price_per_sqm).label('avg_price')
+        (func.sum(subquery.c.deal_sum) / func.sum(subquery.c.area)).label('avg_price')
     ).group_by(subquery.c.deal_year, subquery.c.deal_month) \
         .order_by(subquery.c.deal_year, subquery.c.deal_month)
 
@@ -88,6 +92,98 @@ def get_price_dynamics_data(complex_name: str, mysql_property_key: str = None):
         price_dynamics["data"].append(float(row.avg_price))
 
     return price_dynamics
+
+
+def get_month_deals(complex_name: str, year: int, month: int, property_type: str = None):
+    """
+    Сделки одного месяца — те самые, из которых сложилась точка на графике
+    динамики цены. Фильтры повторяют get_price_dynamics_data, иначе список
+    не сойдётся со столбиком, по которому на него нажали.
+    """
+    mysql_session = get_mysql_session()
+    mysql_property_key = map_russian_to_mysql_key(property_type) if property_type else None
+
+    effective_date = func.coalesce(EstateDeal.agreement_date, EstateDeal.preliminary_date)
+
+    query = mysql_session.query(
+        EstateDeal.id.label('deal_id'),
+        EstateDeal.agreement_number,
+        EstateDeal.deal_program_name,
+        EstateDeal.deal_status_name,
+        EstateDeal.deal_sum,
+        effective_date.label('deal_date'),
+        EstateSell.id.label('sell_id'),
+        EstateSell.geo_flatnum,
+        EstateSell.geo_house_entrance,
+        EstateSell.estate_floor,
+        EstateSell.estate_rooms,
+        EstateSell.estate_area,
+        EstateSell.estate_price,
+        EstateSell.estate_sell_category,
+        EstateHouse.name.label('house_name'),
+    ).join(EstateSell, EstateDeal.estate_sell_id == EstateSell.id) \
+        .join(EstateHouse, EstateSell.house_id == EstateHouse.id) \
+        .filter(
+        effective_date.isnot(None),
+        extract('year', effective_date) == year,
+        extract('month', effective_date) == month,
+        EstateHouse.complex_name == complex_name,
+        EstateDeal.deal_status_name.in_(["Сделка в работе", "Сделка проведена"]),
+        EstateSell.estate_area.isnot(None),
+        EstateSell.estate_area > 0,
+        EstateDeal.deal_sum.isnot(None),
+        EstateDeal.deal_sum > 0
+    )
+
+    if mysql_property_key:
+        query = query.filter(EstateSell.estate_sell_category == mysql_property_key)
+
+    deals = []
+    for row in query.order_by(effective_date, EstateHouse.name, EstateSell.geo_flatnum).all():
+        area = float(row.estate_area)
+        deal_sum = float(row.deal_sum)
+        # Цена витрины может отсутствовать — тогда скидку считать не из чего,
+        # и показывать нечего, вместо нуля отдаём None.
+        price = float(row.estate_price) if row.estate_price else None
+        discount_sum = (price - deal_sum) if price else None
+        discount_percent = (discount_sum / price * 100) if price else None
+
+        deals.append({
+            'deal_id': row.deal_id,
+            'sell_id': row.sell_id,
+            'agreement_number': row.agreement_number,
+            'deal_date': row.deal_date.strftime('%d.%m.%Y') if row.deal_date else None,
+            'house_name': row.house_name,
+            'flat_number': row.geo_flatnum,
+            'entrance': row.geo_house_entrance,
+            'floor': row.estate_floor,
+            'rooms': row.estate_rooms,
+            'property_type': map_mysql_key_to_russian_value(row.estate_sell_category),
+            'area': round(area, 1),
+            'price': price,
+            'price_per_m2': round(price / area) if price else None,
+            'deal_sum': deal_sum,
+            'deal_price_per_m2': round(deal_sum / area),
+            'payment_method': row.deal_program_name or 'Не указано',
+            'deal_status': row.deal_status_name,
+            'discount_sum': discount_sum,
+            'discount_percent': round(discount_percent, 1) if discount_percent is not None else None,
+        })
+
+    # Итог по месяцу считается той же формулой, что и точка графика: сумма
+    # договоров на сумму площадей. Иначе итог таблицы расходился бы с цифрой,
+    # из которой её открыли.
+    total_sum = sum(d['deal_sum'] for d in deals)
+    total_area = sum(d['area'] for d in deals)
+    totals = {
+        'count': len(deals),
+        'deal_sum': total_sum,
+        'area': round(total_area, 1),
+        'avg_price_per_m2': round(total_sum / total_area) if total_area else 0,
+        'discount_sum': sum(d['discount_sum'] for d in deals if d['discount_sum'] is not None),
+    }
+
+    return {'deals': deals, 'totals': totals}
 
 
 def _get_project_lead_stats(mysql_session, house_ids: list):
